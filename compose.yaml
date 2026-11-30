@@ -44,6 +44,8 @@ services:
     <<: *backend
     environment:
       DB_HOST: database
+      AUTH_DB_USER: linguahub_auth
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?execute o script scripts/setup_env.py}
       DB_USER: linguahub_app
       DB_PASSWORD: ${APP_DB_PASSWORD:?execute o script scripts/setup_env.py}
     ports:
@@ -69,12 +71,14 @@ services:
       POSTGRES_USER: linguahub_admin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?execute o script scripts/setup_env.py}
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?execute o script scripts/setup_env.py}
       MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?execute o script scripts/setup_env.py}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?execute o script scripts/setup_env.py}
     security_opt: ["no-new-privileges:true"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./scripts/database/01-bootstrap.sql:/docker-entrypoint-initdb.d/01-bootstrap.sql:ro
+      - ./scripts/database/02-provision-auth.sql:/docker-entrypoint-initdb.d/02-provision-auth.sql:ro
     networks: [storage]
     healthcheck:
       # TCP impede que o servidor temporário do initdb sinalize prontidão.

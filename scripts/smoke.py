@@ -189,8 +189,8 @@ def smoke(env_file: Path) -> None:
         run(source, "config", "--quiet")
         run(source, "up", "-d", "--build", "--wait", "--wait-timeout", "120")
         check_http(source)
-        run(source, "run", "--rm", "migrate")
-        run(source, "run", "--rm", "migrate")
+        run(source, "run", "--rm", "migrate", "alembic", "upgrade", "0001")
+        run(source, "run", "--rm", "migrate", "alembic", "upgrade", "0001")
         revision = sql_output(
             source,
             "linguahub_migrator",

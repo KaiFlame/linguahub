@@ -27,6 +27,15 @@ class DatabaseSettings(BaseSettings):
         )
 
 
+class AuthDatabaseSettings(DatabaseSettings):
+    model_config = SettingsConfigDict(env_prefix="AUTH_DB_")
+
+
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
     return create_engine(DatabaseSettings().url(), pool_pre_ping=True, hide_parameters=True)
+
+
+@lru_cache(maxsize=1)
+def get_auth_engine() -> Engine:
+    return create_engine(AuthDatabaseSettings().url(), pool_pre_ping=True, hide_parameters=True)
