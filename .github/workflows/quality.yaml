@@ -66,3 +66,6 @@ jobs:
 
       - name: Validar Compose e executar smoke de infraestrutura
         run: python scripts/smoke.py
+
+      - name: Verificar jornada, policies e restauração no PostgreSQL
+        run: python scripts/verify_learning.py
