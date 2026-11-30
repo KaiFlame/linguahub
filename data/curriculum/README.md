@@ -1,4 +1,9 @@
 # Currículo linguístico
 
-Área reservada aos registros curriculares versionados. Antes de importar
-conteúdo, documente origem, escopo da licença, atribuição e revisão linguística.
+A revisão 0002 cria o catálogo piloto de alemão, dois tópicos autorais
+ilustrativos e um vínculo de pré-requisito técnico. Os tópicos demonstrativos
+têm nível de referência nulo. O nível de cada inscrição é autodeclarado.
+
+Antes de acrescentar conteúdo curricular, documente origem, licença, atribuição,
+revisão linguística e validade do mapeamento para competências e níveis.
+Preserve IDs referenciados por registros do estudante.

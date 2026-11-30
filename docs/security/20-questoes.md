@@ -1,37 +1,38 @@
-# Segurança inicial — 20 questões da FACAMP
+# Segurança — 20 questões da FACAMP
 
-A matriz segue o material do Prof. Me. Nivaldo T. Marcusso, slides 80–81.
-Os slides 76–79 detalham o checklist e as evidências do projeto final.
-**Implementado** indica configuração ou código presente. Consulte o
-[registro da Etapa 01](../evidence/etapa-01.md) para os resultados observados.
+A matriz segue os slides 80–81 do material do Prof. Me. Nivaldo T. Marcusso.
+Os slides 76–79 orientam checklist e evidências. Os resultados datados constam nos
+relatórios da [Etapa 01](../evidence/etapa-01.md) e [Etapa 02](../evidence/etapa-02.md).
 
-| Nº | Tópico | Etapa 01 | Evidência ou etapa seguinte |
+| Nº | Tópico | Controle desta etapa | Pendência, proposta ou aplicação futura |
 | --- | --- | --- | --- |
-| 01 | Security-by-Design | Implementado no desenho de rede, nas identidades e na configuração inicial. | [Arquitetura](../architecture/ambiente.md), ADRs e smoke. Reavaliar a cada módulo de dados. |
-| 02 | Classificação | Proposta. Público: material licenciado para divulgação. Interno: configuração não sensível. Confidencial: notas, erros e progresso. Restrito: segredos e gravações que demandem proteção reforçada. | Criar inventário com owners, permissões, finalidade e retenção antes de coletar dados. |
-| 03 | Threat modeling | Modelagem inicial das três ameaças descritas abaixo. | Reavaliar após introduzir identidade, importação e RAG. |
-| 04 | App e DBA | Implementado. Administração, migrador e runtime distintos. Runtime sem SUPERUSER, BYPASSRLS, DDL no schema de aplicação e acesso ao histórico do Alembic. | Bootstrap SQL, Alembic e testes de sessão, atributos e bloqueio no smoke. |
-| 05 | SQL injection | O endpoint usa SQL estático e a role de privilégio mínimo. | Para valores dinâmicos, use parâmetros do driver e allow-list para identificadores. Testar consultas reais quando existirem. |
-| 06 | NoSQL injection | Fora do escopo. O pgvector é uma extensão PostgreSQL. | Filtros semiestruturados futuros devem validar tipos, campos e operadores. |
-| 07 | Segredos | `.env` fora do Git e dos builds. Senhas aleatórias distintas. Gitleaks configurado na CI. | Controle de ACL local, rotação operacional e integração com cofre conforme o ambiente. |
-| 08 | TLS | Pendente para conexões de aplicação. Desenvolvimento usa HTTP de loopback e autenticação SCRAM no banco privado. | Adotar HTTPS e validar cadeia e hostname. Para conexões remotas ao PostgreSQL, exigir TLS e avaliar `verify-full`. |
-| 09 | Autorização | Roles do banco disponíveis. Autorização por estudante e RLS pendentes. | Derivar a identidade da sessão, autorizar por objeto e cobrir leitura, alteração e exclusão entre dois alunos. Usar contexto transacional com pool. |
-| 10 | Validação | Configuração tipada via Pydantic. Alembic operacional como mecanismo de evolução. | Adicionar constraints, relações e invariantes de domínio na primeira fatia funcional. |
-| 11 | Rede | Banco em rede interna sem porta host. Web e API publicados no loopback. | Smoke confere configuração, resolução no frontend e acesso autorizado pelo backend. |
-| 12 | On-premises | Segmentação e usuários restritos no desenvolvimento local. | Se o deploy for local, validar firewall, SO suportado, atualização, acesso administrativo e backup fora do host. |
-| 13 | Cloud | Fora do escopo desta etapa. Hospedagem definitiva pendente. | Se adotada, o grupo responde por IAM, dados, aplicação, configuração, rede, monitoramento e testes de backup. |
-| 14 | Criptografia em repouso | Pendente. Volumes e dumps não têm criptografia configurada pelo projeto. | Selecionar criptografia, custódia e procedimento de recuperação de chaves antes dos dados reais. |
-| 15 | Logging | Logs operacionais da API e do banco ficam disponíveis via Compose. Erros HTTP de saúde não devolvem segredos. | Definir eventos de auditoria, identificadores de requisição, retenção, acesso e alertas. |
-| 16 | DevSecOps | Procedimentos e workflow preparados com lint, tipos, testes, Bandit, Gitleaks e auditorias npm/Python. | Registrar execução da pipeline, tratar avisos e revisar grants/migrations por pull request. |
-| 17 | Backup e restore | Operações lógicas com `pg_dump` e `pg_restore`. O smoke restaura fixture e compara resultado em outro projeto. | Medir recuperação com volumes representativos, proteger a cópia e incluir arquivos externos e chaves quando aplicável. |
-| 18 | RTO e RPO | Proposta acadêmica de RTO 24 h e RPO 24 h. | Definir frequência e cópia separada, medir recuperação completa e ajustar as metas. A duração do smoke não mede RTO/RPO. |
-| 19 | LGPD | Etapa só com fixtures fictícias. | Antes de coletar dados, revisar finalidade, base legal, minimização, retenção, controle do titular e tratamento de voz e IA. |
-| 20 | Risco residual | Credenciais do host, falha de autorização e recuperação indisponível permanecem riscos. | Evoluir para proteção do host e credenciais, verificação entre contas e backups protegidos com restauração recorrente. |
+| 01 | Security-by-Design | Rede privada, papéis separados, autenticação revogável, escopo por sessão e integridade relacional implementados. | Revisão de ameaça a cada módulo e antes de disponibilizar acesso remoto. |
+| 02 | Classificação dos dados | Catálogo compartilhado, configuração interna, registros pessoais confidenciais e credenciais/digests restritos no [dicionário](../architecture/modelo-dados.md). | Definir retenção, matriz operacional de acesso e classificação de mídias. |
+| 03 | Threat Modeling | Acesso entre contas, abuso de login e perda de dados tratados pela matriz abaixo. | Ameaças de ingestão, arquivos, extensão e RAG serão analisadas quando esses fluxos existirem. |
+| 04 | App e DBA | Administração, migração, autenticação e runtime segregadas. Runtime sem SUPERUSER, BYPASSRLS, propriedade e emissão de sessão. | Revisar grants a cada migration. |
+| 05 | SQL Injection | Valores de requisição vinculados por SQLAlchemy, comandos estáticos e identificadores de DDL definidos no código. Limites e schemas Pydantic. | Revisar filtros e ordenação adicionados futuramente. |
+| 06 | NoSQL Injection | Fora do escopo. pgvector é extensão de PostgreSQL. | Validar campos e operadores se forem introduzidos filtros semiestruturados. |
+| 07 | Segredos | Senhas de infraestrutura aleatórias, `.env` ignorado, hash Argon2id, tokens armazenados como digest e scan Gitleaks. | Rotação operacional, acesso local e cofre no ambiente definitivo. |
+| 08 | TLS | HTTP restrito ao loopback e SCRAM para o PostgreSQL na rede interna. | TLS não está provisionado. Antes de acesso remoto, validar certificados e hostname na API e avaliar `verify-full` no banco. |
+| 09 | Autorização | Token resolve proprietário server-side. Filtro na API, RLS com USING/WITH CHECK, contexto por transação e FKs compostas. | Reaplicar isolamento em integrações, arquivos e futura recuperação de conteúdo. |
+| 10 | Validação | PK, FK, UNIQUE, NOT NULL, CHECK, validação Pydantic e gravação atômica de agenda e revisão. | Curadoria de ciclos curriculares e regras adicionais de futuros módulos. |
+| 11 | Rede | Banco interno sem porta no host. Frontend e API usam o loopback. Smoke exercita conexão permitida e bloqueio TCP. | Segmentar ingressos se houver hospedagem remota. |
+| 12 | On-premises | Mínimo privilégio de serviços, isolamento Docker e persistência em volume no desenvolvimento. | Definir firewall, patches, contingência e acesso administrativo na instalação definitiva. |
+| 13 | Cloud | Fora do escopo desta etapa. | Se adotada, o grupo responde por IAM, configuração, dados, aplicação e monitoramento. |
+| 14 | Criptografia em repouso | Pendente. Volumes e dumps seguem o armazenamento local. | Definir criptografia, custódia e recuperação de chaves antes de dados reais. |
+| 15 | Logging | Eventos JSON de cadastro, login, rejeição, limitação, negação, logout, revisão e exclusão com request-id. A suíte procura valores sensíveis nos logs. | Retenção, encaminhamento, alertas e auditoria administrativa. |
+| 16 | DevSecOps | Ruff, tipos, Bandit, Gitleaks, auditorias de dependências, testes e workflow com integração real preparados. | Evidência de runner hospedado e regras de revisão/branch conforme cotas e política. |
+| 17 | Backup e restore | Dump lógico e restauração em projeto isolado. Roles recriadas no bootstrap, histórico, vínculos, RLS e API conferidos. | Cópia externa protegida e exercício periódico. Invalidar sessões antigas antes de liberar recuperação com dados reais. |
+| 18 | RTO e RPO | A recuperação da fixture foi cronometrada. | RTO/RPO de 24 h são propostas acadêmicas, dependentes de backups diários e ensaio representativo. |
+| 19 | LGPD | Desenvolvimento e testes usam contas fictícias. Logs minimizam dados. | Formalizar finalidade, base legal, retenção e direitos. Exclusão de conta e exportação de dados ainda precisam de fluxo apropriado. |
+| 20 | Risco residual | Comprometimento da aplicação/host, vazamento de token ou dump e indisponibilidade de backup seguem possíveis. | Proteger segredos e chaves, monitorar, revisar reativação de sessões após recuperação e validar operação antes de dados reais. |
 
-## Ameaças iniciais
+## Ameaças prioritárias
 
-| Ameaça | Controle desta etapa | Risco e evidência seguinte |
+| Ameaça | Controle e evidência | Risco residual |
 | --- | --- | --- |
-| Acesso entre contas | Privilégio mínimo e fronteira entre runtime e migrador. | Sem dados pessoais para testar RLS. Demonstrar testes cruzados de API, SQL e futura recuperação. |
-| Entradas maliciosas na API ou banco | Rota de saúde sem entrada de negócio, SQL estático e DDL limitado. | Validar e parametrizar filtros, uploads e consultas à medida que os contratos surgirem. A configuração inicial não comprova a segurança de endpoints futuros. |
-| Conteúdo malicioso no futuro RAG | Inferência e ingestão ausentes na Etapa 01. | Tratar documentos como dados, validar permissão antes da recuperação e limitar as ferramentas executáveis por agentes. |
+| Acesso indevido a outra conta | API devolve 404 para objeto inacessível, RLS filtra o runtime, FKs compostas vedam vínculos cruzados. Dois estudantes e o mesmo backend PID exercitados. | Comprometimento do processo FastAPI ou da role de autenticação, que faz parte da fronteira de confiança. |
+| Abuso de login ou credencial exposta | Argon2id, digest aleatório de sessão, revogação, erro genérico e limite transacional por conta e origem. | Cadastro 409 permite inferir duplicidade. Ataques distribuídos, comprometimento do host e retenção de contadores exigem controles operacionais. |
+| Perda de dados ou restore incompleto | Volume persistente, backup lógico, teste isolado de restauração com usuário real de runtime e confirmação via API. | Quebra no host, falta de cópia externa ou back-up antigo. O teste de fixture não mede a recuperação em produção. |
+
+[Autorização e transações](autorizacao-rls.md) · [ADR de autenticação](../decisions/0003-autenticacao-local.md).

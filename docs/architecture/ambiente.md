@@ -5,7 +5,7 @@ flowchart LR
     Host["Navegador no host"] -->|"127.0.0.1:5173"| Web["React / Vite"]
     Host -->|"127.0.0.1:8000"| API["FastAPI"]
     Web -->|"rede web / proxy /api"| API
-    API -->|"rede storage / role runtime"| DB["PostgreSQL / pgvector"]
+    API -->|"rede storage / roles runtime e auth"| DB["PostgreSQL / pgvector"]
     Migration["Alembic sob demanda"] -->|"rede storage / role migradora"| DB
     DB --- Volume["Volume nomeado"]
 ```

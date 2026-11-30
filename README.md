@@ -2,7 +2,7 @@
 
 O LinguaHub é um projeto de Engenharia da Computação da FACAMP para a disciplina de Tratamento e Armazenamento da Informação. A proposta é reunir registros de estudo de idiomas, organizar um currículo consultável e apoiar o estudante com revisão e explicações fundamentadas.
 
-A **Etapa 01** entrega o ambiente de desenvolvimento. A página de saúde verifica se a API consegue consultar o banco. As funções de estudo e a decisão sobre hospedagem definitiva pertencem às próximas etapas.
+A **Etapa 02** entrega a primeira jornada pela API com PostgreSQL real. Estudantes podem criar conta, escolher alemão, registrar dificuldades e revisões e consultar seu histórico privado. A página técnica da Etapa 01 continua disponível.
 
 ## Arquitetura e ferramentas
 
@@ -22,7 +22,7 @@ O navegador acessa o Vite pelo loopback. O Vite encaminha `/api` ao backend na r
 - **macOS Intel ou Apple Silicon** — instale a distribuição Docker Desktop da arquitetura do Mac, em uma versão de macOS aceita pelo fornecedor. A stack usa manifestos AMD64 e ARM64 com seleção nativa. Consulte os [requisitos oficiais para macOS](https://docs.docker.com/desktop/setup/install/mac-install/).
 - **Ambos** — Git, Docker Engine com Compose **2.22 ou posterior** para o fluxo com Watch (Compose v5 também funciona), Python **3.11+** para os scripts locais e acesso inicial aos registros públicos de imagens e dependências. Use `python3` onde `python` não existir. Node e uv são opcionais no host e necessários apenas para as verificações nativas da stack correspondente.
 
-O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engine e Compose podem ser usados com outro ambiente que forneça a mesma interface de containers Linux. Nesta etapa, a execução real está registrada nas [evidências](docs/evidence/etapa-01.md). [Licenciamento do Docker Desktop](https://docs.docker.com/subscription/desktop-license/), [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/).
+O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engine e Compose podem ser usados com outro ambiente que forneça a mesma interface de containers Linux. As verificações observadas estão nos relatórios da [Etapa 01](docs/evidence/etapa-01.md) e [Etapa 02](docs/evidence/etapa-02.md). [Licenciamento do Docker Desktop](https://docs.docker.com/subscription/desktop-license/), [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/).
 
 ## Primeira execução
 
@@ -39,14 +39,16 @@ O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engi
    python scripts/setup_env.py
    ```
 
-   O script gera três senhas distintas e preserva um `.env` existente. Consulte `.env.example` para os nomes e portas editáveis. Mantenha o `.env` protegido e use `docker compose config --quiet` para validar sem imprimir os segredos interpolados.
+   O script gera quatro senhas distintas. Ao encontrar um `.env` da Etapa 01, acrescenta a credencial de autenticação ausente e mantém as demais. Consulte `.env.example` para os nomes e portas editáveis. Mantenha o `.env` protegido e use `docker compose config --quiet` para validar sem imprimir os segredos interpolados.
 
-3. Suba o ambiente e aplique a migração inicial.
+3. Inicie o banco, prepare a role de autenticação, aplique o schema e inicie a stack.
 
    ```bash
    docker compose config --quiet
+   docker compose up -d --wait database
+   python scripts/provision_auth.py
+   docker compose run --rm --build migrate
    docker compose up -d --build --wait
-   docker compose run --rm migrate
    docker compose ps
    ```
 
@@ -54,7 +56,10 @@ O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engi
    | --- | --- |
    | `http://127.0.0.1:5173` | Página técnica do frontend |
    | `http://127.0.0.1:8000/api/health` | Saúde da API: HTTP 200 com banco acessível, HTTP 503 quando indisponível |
+   | `http://127.0.0.1:8000/api/openapi.json` | Contrato da API e modelos de requisição |
    | `database:5432` | PostgreSQL na rede interna do Compose |
+
+   O provisionamento é idempotente e necessário para volumes existentes da Etapa 01. Em banco com dados, faça e verifique um backup antes do upgrade.
 
 4. Para acompanhar o ambiente, editar código e encerrar:
 
@@ -72,7 +77,10 @@ Execute o smoke de infraestrutura com o Docker em execução. O teste usa portas
 
 ```bash
 python scripts/smoke.py
+python scripts/verify_learning.py
 ```
+
+O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo aplica as migrations atuais em projetos descartáveis, valida a API com dois estudantes, executa RLS e EXPLAIN no PostgreSQL e repete backup/restore. Consulte os [endpoints e a demonstração](docs/architecture/api.md), o [modelo relacional](docs/architecture/modelo-dados.md) e o [recorte acadêmico](docs/requirements/etapa-02.md).
 
 Para rodar as verificações nativas do backend, instale **uv 0.13.10** e use Python **3.11**. A partir da raiz:
 
@@ -123,6 +131,13 @@ O restore cria outro projeto Compose, exibe seu nome e mantém o banco restaurad
 
 ## Limites e próxima etapa
 
-Este ambiente usa HTTP no loopback e SCRAM na rede interna do banco. Registros reais de estudantes exigem autorização por objeto, testes entre contas, TLS conforme a topologia e políticas de logs, retenção e recuperação. A validação de imagens AMD64 e ARM64 tem evidência de registro. A execução no macOS Intel e Apple Silicon e no Windows 10 permanece por validar em máquinas correspondentes.
+Este ambiente usa HTTP no loopback e SCRAM na rede interna do banco.
+Há autorização por proprietário e RLS para o domínio pessoal. A operação com
+dados reais requer TLS conforme a topologia, proteção de backups e políticas
+de retenção e recuperação. O acesso remoto e a hospedagem definitiva continuam
+pendentes. Os manifestos incluem AMD64 e ARM64. Faltam execuções no macOS Intel,
+Apple Silicon e Windows 10.
 
-A Etapa 02 deve partir do recorte acadêmico confirmado e criar uma fatia vertical pequena, com modelagem, autenticação, autorização por proprietário e teste entre dois estudantes fictícios. Currículo, extensão e IA ficam para entregas posteriores.
+Antes de ampliar a jornada, apresente o modelo, as consultas e o teste entre
+contas no Checkpoint 3. A expansão curricular depende de recorte e fontes
+confirmados. Consulte a [autorização no banco](docs/security/autorizacao-rls.md).
