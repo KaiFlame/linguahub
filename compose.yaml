@@ -1,0 +1,108 @@
+name: linguahub
+
+x-backend: &backend
+  image: linguahub-backend:dev
+  build: ./backend
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    database:
+      condition: service_healthy
+
+services:
+  frontend:
+    image: linguahub-frontend:dev
+    build: ./frontend
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    networks: [web]
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/index.html
+          target: /app/index.html
+        - action: rebuild
+          path: ./frontend/package-lock.json
+        - action: rebuild
+          path: ./frontend/vite.config.ts
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    <<: *backend
+    environment:
+      DB_HOST: database
+      DB_USER: linguahub_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?execute o script scripts/setup_env.py}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    networks: [web, storage]
+    develop:
+      watch:
+        - action: sync
+          path: ./backend/app
+          target: /app/app
+        - action: rebuild
+          path: ./backend/uv.lock
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  database:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    environment:
+      POSTGRES_DB: linguahub
+      POSTGRES_USER: linguahub_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?execute o script scripts/setup_env.py}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?execute o script scripts/setup_env.py}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?execute o script scripts/setup_env.py}
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/database/01-bootstrap.sql:/docker-entrypoint-initdb.d/01-bootstrap.sql:ro
+    networks: [storage]
+    healthcheck:
+      # TCP impede que o servidor temporário do initdb sinalize prontidão.
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_PASSWORD" psql -X -h 127.0.0.1
+          -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atc
+          "SELECT 1 FROM pg_extension WHERE extname = 'vector'" | grep -qx 1
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  migrate:
+    <<: *backend
+    profiles: [tools]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DB_HOST: database
+      DB_USER: linguahub_migrator
+      DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?execute o script scripts/setup_env.py}
+    networks: [storage]
+
+networks:
+  web:
+  storage:
+    internal: true
+
+volumes:
+  postgres_data:

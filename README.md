@@ -1,0 +1,128 @@
+# LinguaHub
+
+O LinguaHub é um projeto de Engenharia da Computação da FACAMP para a disciplina de Tratamento e Armazenamento da Informação. A proposta é reunir registros de estudo de idiomas, organizar um currículo consultável e apoiar o estudante com revisão e explicações fundamentadas.
+
+A **Etapa 01** entrega o ambiente de desenvolvimento. A página de saúde verifica se a API consegue consultar o banco. As funções de estudo e a decisão sobre hospedagem definitiva pertencem às próximas etapas.
+
+## Arquitetura e ferramentas
+
+| Serviço | Escolha | Função |
+| --- | --- | --- |
+| Frontend | Node.js 22, React 19, Vite 8 e TypeScript 6 | Página técnica e proxy de desenvolvimento para a API |
+| API | Python 3.11, FastAPI, Pydantic, SQLAlchemy e Psycopg 3 | Backend preparado como monólito modular, com conexão autenticada ao banco |
+| Banco | PostgreSQL 17 e pgvector 0.8.7 | Persistência relacional e suporte a vetores no mesmo SGBD |
+| Migrações | Alembic | Evolução versionada sob identidade própria |
+| Ambiente | Docker Compose, `uv.lock` e `package-lock.json` | Imagens multiarch e instalações reproduzíveis |
+
+O navegador acessa o Vite pelo loopback. O Vite encaminha `/api` ao backend na rede `web`. Somente o backend, o banco e o migrador participam da rede Docker interna `storage`. Consulte a [arquitetura e integração futura de IA](docs/architecture/ambiente.md) e a [matriz de segurança](docs/security/20-questoes.md).
+
+## Pré-requisitos
+
+- **Windows 10/11** — use uma edição, build e versão de WSL 2 ainda aceitos pela versão do Docker Desktop instalada. Ative a virtualização e selecione containers Linux. A compatibilidade com Windows 10 depende do ciclo de suporte da Microsoft e do Docker. Consulte os [requisitos oficiais para Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
+- **macOS Intel ou Apple Silicon** — instale a distribuição Docker Desktop da arquitetura do Mac, em uma versão de macOS aceita pelo fornecedor. A stack usa manifestos AMD64 e ARM64 com seleção nativa. Consulte os [requisitos oficiais para macOS](https://docs.docker.com/desktop/setup/install/mac-install/).
+- **Ambos** — Git, Docker Engine com Compose **2.22 ou posterior** para o fluxo com Watch (Compose v5 também funciona), Python **3.11+** para os scripts locais e acesso inicial aos registros públicos de imagens e dependências. Use `python3` onde `python` não existir. Node e uv são opcionais no host e necessários apenas para as verificações nativas da stack correspondente.
+
+O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engine e Compose podem ser usados com outro ambiente que forneça a mesma interface de containers Linux. Nesta etapa, a execução real está registrada nas [evidências](docs/evidence/etapa-01.md). [Licenciamento do Docker Desktop](https://docs.docker.com/subscription/desktop-license/), [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/).
+
+## Primeira execução
+
+1. Clone o [repositório privado](https://github.com/KaiFlame/linguahub) com uma conta autorizada.
+
+   ```bash
+   git clone https://github.com/KaiFlame/linguahub.git
+   cd linguahub
+   ```
+
+2. Inicie o Docker e confira `docker info` e `docker compose version`. Gere o arquivo local de ambiente.
+
+   ```bash
+   python scripts/setup_env.py
+   ```
+
+   O script gera três senhas distintas e preserva um `.env` existente. Consulte `.env.example` para os nomes e portas editáveis. Mantenha o `.env` protegido e use `docker compose config --quiet` para validar sem imprimir os segredos interpolados.
+
+3. Suba o ambiente e aplique a migração inicial.
+
+   ```bash
+   docker compose config --quiet
+   docker compose up -d --build --wait
+   docker compose run --rm migrate
+   docker compose ps
+   ```
+
+   | Endereço padrão | Serviço |
+   | --- | --- |
+   | `http://127.0.0.1:5173` | Página técnica do frontend |
+   | `http://127.0.0.1:8000/api/health` | Saúde da API: HTTP 200 com banco acessível, HTTP 503 quando indisponível |
+   | `database:5432` | PostgreSQL na rede interna do Compose |
+
+4. Para acompanhar o ambiente, editar código e encerrar:
+
+   ```bash
+   docker compose logs --tail=100
+   docker compose watch
+   docker compose down
+   ```
+
+   O Watch é opcional. Execute-o em um terminal durante a edição do código. Ele sincroniza os fontes no container, e Vite e Uvicorn recarregam os serviços. Ao alterar dependências, atualize o lockfile e reconstrua a imagem. O comando `down` preserva o volume do banco.
+
+## Verificações
+
+Execute o smoke de infraestrutura com o Docker em execução. O teste usa portas alocadas pelo Docker, senhas temporárias, projetos próprios e um único registro fictício. Ele verifica frontend e API, migrações, rede, permissões, pgvector, persistência e backup/restore. Os recursos descartáveis do teste são removidos ao final.
+
+```bash
+python scripts/smoke.py
+```
+
+Para rodar as verificações nativas do backend, instale **uv 0.13.10** e use Python **3.11**. A partir da raiz:
+
+```bash
+uv sync --project backend --locked
+uv run --project backend --locked ruff check backend scripts
+uv run --project backend --locked ruff format --check backend scripts
+uv run --project backend --locked mypy --config-file backend/pyproject.toml backend/app scripts
+uv run --project backend --locked pytest -c backend/pyproject.toml backend/tests
+uv run --project backend --locked bandit -q -r backend/app backend/migrations
+uv run --project backend --locked pip-audit --strict
+```
+
+Para o frontend, use Node **22.13+** da linha 22 e npm. Execute em `frontend/`:
+
+```bash
+npm ci --no-audit --no-fund
+npm run lint
+npm run format:check
+npm run typecheck
+npm run build
+npm audit --audit-level=moderate
+```
+
+O workflow Linux executa as verificações em pull requests para `main` e sob acionamento manual. As execuções manuais devem usar a cota disponível. Use commits curtos e coesos, de preferência Conventional Commits, por exemplo `chore: update development dependencies`. Revise também a lista de arquivos antes de cada envio.
+
+## Backup e restauração
+
+O backup lógico usa a conta administrativa no próprio container e grava o arquivo diretamente no host, de modo binário em Windows e macOS. O comando exige que o arquivo de destino ainda não exista.
+
+```bash
+python scripts/db_archive.py backup backups/local-001.dump
+python scripts/db_archive.py restore backups/local-001.dump
+```
+
+O restore cria outro projeto Compose, exibe seu nome e mantém o banco restaurado para conferência. Verifique os dados com `docker compose -p <projeto-restaurado> exec database psql -U linguahub_admin -d linguahub` e a senha administrativa local. Use `docker compose -p <projeto-restaurado> down` para parar a instância de conferência. Execute somente dumps confiáveis e proteja os arquivos com as permissões e a criptografia adequadas no host. O dump cobre objetos e dados desse banco. Roles globais e senhas são provisionadas pelo bootstrap do destino, e a configuração, arquivos externos e chaves devem ter seu próprio procedimento de recuperação. [Documentação do pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html), [documentação do pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html).
+
+## Problemas comuns
+
+| Sintoma | O que conferir |
+| --- | --- |
+| Motor inacessível | Abra o Docker Desktop, aguarde a inicialização do motor Linux e confira `docker info` e o contexto em `docker context ls`. No Windows, verifique também o WSL 2. |
+| Porta ocupada | Ajuste `FRONTEND_PORT` ou `BACKEND_PORT` em `.env` e suba novamente. Use o novo endereço de loopback. |
+| Arquivo SQL inacessível | Confira compartilhamento de arquivos do Docker Desktop e se o checkout está em disco local. Mantenha o bind de bootstrap somente leitura. |
+| Edição sem recarga | Mantenha `docker compose watch` ativo. Em checkout sincronizado ou remoto, teste um diretório local. Use `docker compose up -d --build` para reconstruir. |
+| Saúde retorna 503 | Confira `docker compose ps`, logs do backend e do banco e senhas do volume existente. O PostgreSQL só executa o bootstrap na inicialização de um volume vazio. Edite senhas de bancos existentes por operação administrativa planejada antes de ajustar o `.env`. |
+| Build falha no primeiro uso | Confira acesso a Docker Hub, GHCR, PyPI e npm. Compare os manifestos e os lockfiles antes de alterar a arquitetura. |
+
+## Limites e próxima etapa
+
+Este ambiente usa HTTP no loopback e SCRAM na rede interna do banco. Registros reais de estudantes exigem autorização por objeto, testes entre contas, TLS conforme a topologia e políticas de logs, retenção e recuperação. A validação de imagens AMD64 e ARM64 tem evidência de registro. A execução no macOS Intel e Apple Silicon e no Windows 10 permanece por validar em máquinas correspondentes.
+
+A Etapa 02 deve partir do recorte acadêmico confirmado e criar uma fatia vertical pequena, com modelagem, autenticação, autorização por proprietário e teste entre dois estudantes fictícios. Currículo, extensão e IA ficam para entregas posteriores.

@@ -1,0 +1,35 @@
+# Configuração local
+.env
+.env.*
+!.env.example
+.secrets/
+.venv/
+.direnv/
+backups/
+*.dump
+*.backup
+*.key
+*.pem
+*.p12
+
+# Referências e evidências privadas
+/docs/reference/*
+!/docs/reference/README.md
+/docs/evidence/local/
+
+# Ferramentas
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
