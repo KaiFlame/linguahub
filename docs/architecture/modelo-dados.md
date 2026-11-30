@@ -66,4 +66,18 @@ Idiomas e títulos de tópicos são mestres compartilhados. A inscrição separa
 
 O único cascade remove sessões de autenticação se uma conta sem inscrições for excluída administrativamente. FKs do domínio usam `RESTRICT` para preservar origem, currículo e histórico. A API permite excluir nota sem vínculos. Nota já usada em flashcard retorna conflito. Contas, idiomas, erros, baralhos, cartões e revisões não têm exclusão exposta nesta etapa. A futura exclusão de conta precisa de fluxo explícito e política de retenção.
 
-Índices compostos apoiam fila por vencimento e consultas por dono, idioma e data. As PK/UNIQUE compostas servem aos vínculos. A consulta de notas usa dono e data, e a FK da nota no cartão tem índice parcial para a verificação de exclusão. Veja as [oito consultas e seus planos](consultas.md).
+Índices compostos apoiam fila por vencimento e consultas por dono, idioma e data. As PK/UNIQUE compostas servem aos vínculos. A consulta de notas usa dono e data, e a FK da nota no cartão tem índice parcial para a verificação de exclusão. Veja as [consultas e seus planos](consultas.md).
+
+## Ajustes da Etapa 03
+
+A revisão [0004](../../backend/migrations/versions/0004_complete_mvp.py) adiciona
+`competencies` e `idempotent_requests` e complementa a tabela de sessões.
+
+| Objeto | Mudança |
+| --- | --- |
+| `competencies` | Mestre compartilhado. `code text PK` e `name text`, leitura pelo runtime. Dimensões gerais sem associação pedagógica presumida |
+| `idempotent_requests` | Privado com RLS, cardinalidade 1:N com estudante. PK `(owner_id, operation, request_key)`, fingerprint SHA-256 e referência do recurso. Remoção de conta limpa seus registros de reenvio |
+| `study_sessions` | Coluna `kind` com `CHECK` para `internal`, `external`, `unspecified`. O valor padrão preserva registros antigos sem inferir a modalidade |
+| `decks` e `flashcards` | Baralho vazio e cartão sem revisões podem ser excluídos. FKs com `RESTRICT` preservam histórico. A edição de cartão deixa a origem intacta |
+
+[Regras de edição e reenvio](../requirements/regras-mvp.md).

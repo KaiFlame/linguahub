@@ -2,7 +2,7 @@
 
 O LinguaHub é um projeto de Engenharia da Computação da FACAMP para a disciplina de Tratamento e Armazenamento da Informação. A proposta é reunir registros de estudo de idiomas, organizar um currículo consultável e apoiar o estudante com revisão e explicações fundamentadas.
 
-A **Etapa 02** entrega a primeira jornada pela API com PostgreSQL real. Estudantes podem criar conta, escolher alemão, registrar dificuldades e revisões e consultar seu histórico privado. A página técnica da Etapa 01 continua disponível.
+A **Etapa 03** consolida a API do MVP sobre PostgreSQL. A jornada inclui conta, idioma e meta, caderno, erros, baralhos, flashcards, revisões, sessões manuais e progresso. A API oferece filtros, reenvio seguro de criações e contratos para a futura interface React. A página técnica da Etapa 01 continua disponível.
 
 ## Arquitetura e ferramentas
 
@@ -22,14 +22,14 @@ O navegador acessa o Vite pelo loopback. O Vite encaminha `/api` ao backend na r
 - **macOS Intel ou Apple Silicon** — instale a distribuição Docker Desktop da arquitetura do Mac, em uma versão de macOS aceita pelo fornecedor. A stack usa manifestos AMD64 e ARM64 com seleção nativa. Consulte os [requisitos oficiais para macOS](https://docs.docker.com/desktop/setup/install/mac-install/).
 - **Ambos** — Git, Docker Engine com Compose **2.22 ou posterior** para o fluxo com Watch (Compose v5 também funciona), Python **3.11+** para os scripts locais e acesso inicial aos registros públicos de imagens e dependências. Use `python3` onde `python` não existir. Node e uv são opcionais no host e necessários apenas para as verificações nativas da stack correspondente.
 
-O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engine e Compose podem ser usados com outro ambiente que forneça a mesma interface de containers Linux. As verificações observadas estão nos relatórios da [Etapa 01](docs/evidence/etapa-01.md) e [Etapa 02](docs/evidence/etapa-02.md). [Licenciamento do Docker Desktop](https://docs.docker.com/subscription/desktop-license/), [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/).
+O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engine e Compose podem ser usados com outro ambiente que forneça a mesma interface de containers Linux. As verificações observadas estão nos relatórios da [Etapa 01](docs/evidence/etapa-01.md), [Etapa 02](docs/evidence/etapa-02.md) e [Etapa 03](docs/evidence/etapa-03.md). [Licenciamento do Docker Desktop](https://docs.docker.com/subscription/desktop-license/), [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/).
 
 ## Primeira execução
 
 1. Clone o [repositório privado](https://github.com/KaiFlame/linguahub) com uma conta autorizada.
 
    ```bash
-   git clone https://github.com/KaiFlame/linguahub.git
+   git clone --branch feat/etapa-03-backend https://github.com/KaiFlame/linguahub.git
    cd linguahub
    ```
 
@@ -80,7 +80,7 @@ python scripts/smoke.py
 python scripts/verify_learning.py
 ```
 
-O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo aplica as migrations atuais em projetos descartáveis, valida a API com dois estudantes, executa RLS e EXPLAIN no PostgreSQL e repete backup/restore. Consulte os [endpoints e a demonstração](docs/architecture/api.md), o [modelo relacional](docs/architecture/modelo-dados.md) e o [recorte acadêmico](docs/requirements/etapa-02.md).
+O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo valida o MVP da revisão 0004 em projetos descartáveis, com dois estudantes, filtros, reenvios concorrentes, RLS, EXPLAIN e backup/restore. Para a integração React, use caminhos relativos `/api` pelo proxy Vite. Gere um UUID por intenção nos POSTs que aceitam `Idempotency-Key` e preserve o `event_id` ao reenviar uma revisão. Consulte os [endpoints e a demonstração](docs/architecture/api.md), o [modelo relacional](docs/architecture/modelo-dados.md) e o [recorte acadêmico](docs/requirements/etapa-02.md).
 
 Para rodar as verificações nativas do backend, instale **uv 0.13.10** e use Python **3.11**. A partir da raiz:
 
@@ -138,6 +138,7 @@ de retenção e recuperação. O acesso remoto e a hospedagem definitiva continu
 pendentes. Os manifestos incluem AMD64 e ARM64. Faltam execuções no macOS Intel,
 Apple Silicon e Windows 10.
 
-Antes de ampliar a jornada, apresente o modelo, as consultas e o teste entre
-contas no Checkpoint 3. A expansão curricular depende de recorte e fontes
-confirmados. Consulte a [autorização no banco](docs/security/autorizacao-rls.md).
+Antes da próxima etapa, apresente o modelo, as consultas e o teste entre contas
+no Checkpoint 3 e confirme o recorte acadêmico. A Etapa 04 pode integrar a
+primeira interface à API validada. [Autorização no banco](docs/security/autorizacao-rls.md) ·
+[Regras do MVP](docs/requirements/regras-mvp.md).

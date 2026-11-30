@@ -19,4 +19,12 @@ Fontes canônicas. [Inscrições e idiomas](../../backend/app/curriculum.py), [c
 python scripts/verify_learning.py
 ```
 
-A verificação cria dois estudantes e dados de cenário, acrescenta 800 erros fictícios por estudante fora da janela corrente, atualiza estatísticas com `ANALYZE` e usa `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` para as oito consultas executadas pela role runtime. O script lista as linhas retornadas e os nós observados. A fixture exercita seletividade de período e proprietário. O plano depende da distribuição, volume e estatísticas. [Uso de EXPLAIN](https://www.postgresql.org/docs/17/using-explain.html), [evidência medida](../evidence/etapa-02.md).
+A suíte cria dois estudantes com 800 erros fictícios históricos por estudante, roda `ANALYZE` e examina 13 planos pela role runtime. Os oito planos de referência são acompanhados pelos de progresso completo, caderno, histórico filtrado, cartões por baralho e sessões filtradas. Cada plano mostra linhas retornadas e nós observados. O plano depende da distribuição, volume e estatísticas. [Uso de EXPLAIN](https://www.postgresql.org/docs/17/using-explain.html) · [Evidência da Etapa 03](../evidence/etapa-03.md)
+
+## Consolidação do MVP
+
+- O resumo de progresso monta as agregações de referência em um `SELECT` via SQLAlchemy, com uma visão consistente das contagens e grupos no PostgreSQL. Arrays sem ocorrências chegam como `[]`. As consultas não fazem uma requisição ao banco por item da lista.
+- O histórico de erros usa intervalo e `EXISTS` na associação. A PK composta `error_topics_pkey` ajuda a verificar vínculos e o índice `errors_owner_language_date_idx` atende dono, idioma e período. A busca de notas usa `strpos(lower(...), lower(:search))`, preservando caracteres como `%` e `_` como texto.
+- O índice `flashcards_deck_created_idx` cobre a seleção de cartões por dono, idioma e baralho e auxilia a integridade quando se exclui baralho. `reviews_flashcard_idx` cobre a FK consultada na exclusão de cartão. Na fixture pequena, o otimizador pode preferir varredura sequencial. A etapa não faz comparação de ganho antes e depois.
+- O agrupamento por origem soma sessões e duração. A modalidade de sessão é filtrável na listagem. Registros anteriores recebem `unspecified`.
+[SQL de caderno, erros e sessões](../../backend/app/learning.py) · [SQL de cartões](../../backend/app/flashcards.py) · [SQL de progresso](../../backend/app/progress.py)

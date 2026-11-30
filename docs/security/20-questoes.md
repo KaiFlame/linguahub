@@ -2,7 +2,7 @@
 
 A matriz segue os slides 80–81 do material do Prof. Me. Nivaldo T. Marcusso.
 Os slides 76–79 orientam checklist e evidências. Os resultados datados constam nos
-relatórios da [Etapa 01](../evidence/etapa-01.md) e [Etapa 02](../evidence/etapa-02.md).
+relatórios da [Etapa 01](../evidence/etapa-01.md) e [Etapa 02](../evidence/etapa-02.md) e [Etapa 03](../evidence/etapa-03.md).
 
 | Nº | Tópico | Controle desta etapa | Pendência, proposta ou aplicação futura |
 | --- | --- | --- | --- |
@@ -14,15 +14,15 @@ relatórios da [Etapa 01](../evidence/etapa-01.md) e [Etapa 02](../evidence/etap
 | 06 | NoSQL Injection | Fora do escopo. pgvector é extensão de PostgreSQL. | Validar campos e operadores se forem introduzidos filtros semiestruturados. |
 | 07 | Segredos | Senhas de infraestrutura aleatórias, `.env` ignorado, hash Argon2id, tokens armazenados como digest e scan Gitleaks. | Rotação operacional, acesso local e cofre no ambiente definitivo. |
 | 08 | TLS | HTTP restrito ao loopback e SCRAM para o PostgreSQL na rede interna. | TLS não está provisionado. Antes de acesso remoto, validar certificados e hostname na API e avaliar `verify-full` no banco. |
-| 09 | Autorização | Token resolve proprietário server-side. Filtro na API, RLS com USING/WITH CHECK, contexto por transação e FKs compostas. | Reaplicar isolamento em integrações, arquivos e futura recuperação de conteúdo. |
-| 10 | Validação | PK, FK, UNIQUE, NOT NULL, CHECK, validação Pydantic e gravação atômica de agenda e revisão. | Curadoria de ciclos curriculares e regras adicionais de futuros módulos. |
+| 09 | Autorização | Token resolve proprietário server-side. Filtro na API, RLS com USING/WITH CHECK, contexto por transação e FKs compostas. Os registros de idempotência também têm RLS. | Reaplicar isolamento em integrações, arquivos e futura recuperação de conteúdo. |
+| 10 | Validação | PK, FK, UNIQUE, NOT NULL, CHECK e schemas Pydantic. Agenda e revisão são atômicas. Criações com chave são deduplicadas e downgrade com dados novos é bloqueado. | Curadoria de ciclos curriculares e regras adicionais de futuros módulos. |
 | 11 | Rede | Banco interno sem porta no host. Frontend e API usam o loopback. Smoke exercita conexão permitida e bloqueio TCP. | Segmentar ingressos se houver hospedagem remota. |
 | 12 | On-premises | Mínimo privilégio de serviços, isolamento Docker e persistência em volume no desenvolvimento. | Definir firewall, patches, contingência e acesso administrativo na instalação definitiva. |
 | 13 | Cloud | Fora do escopo desta etapa. | Se adotada, o grupo responde por IAM, configuração, dados, aplicação e monitoramento. |
 | 14 | Criptografia em repouso | Pendente. Volumes e dumps seguem o armazenamento local. | Definir criptografia, custódia e recuperação de chaves antes de dados reais. |
-| 15 | Logging | Eventos JSON de cadastro, login, rejeição, limitação, negação, logout, revisão e exclusão com request-id. A suíte procura valores sensíveis nos logs. | Retenção, encaminhamento, alertas e auditoria administrativa. |
-| 16 | DevSecOps | Ruff, tipos, Bandit, Gitleaks, auditorias de dependências, testes e workflow com integração real preparados. | Evidência de runner hospedado e regras de revisão/branch conforme cotas e política. |
-| 17 | Backup e restore | Dump lógico e restauração em projeto isolado. Roles recriadas no bootstrap, histórico, vínculos, RLS e API conferidos. | Cópia externa protegida e exercício periódico. Invalidar sessões antigas antes de liberar recuperação com dados reais. |
+| 15 | Logging | Eventos JSON de identidade, negação, revisão, exclusão e conflitos relacionais têm request-id. Erros HTTP usam códigos estáveis e omitem valores de entrada. A suíte procura valores sensíveis nos logs. | Retenção, encaminhamento, alertas e auditoria administrativa. |
+| 16 | DevSecOps | Ruff, tipos, Bandit, Gitleaks, auditorias de dependências, testes e workflow com integração real preparados. | Workflow ativo e YAML validado localmente. Evidência de runner hospedado e revisão de branch continuam pendentes. |
+| 17 | Backup e restore | Dump lógico e restauração em projeto isolado. Roles recriadas no bootstrap, histórico, vínculos, RLS, chaves de criação e API conferidos. | Cópia externa protegida e exercício periódico. Invalidar sessões antigas antes de liberar recuperação com dados reais. |
 | 18 | RTO e RPO | A recuperação da fixture foi cronometrada. | RTO/RPO de 24 h são propostas acadêmicas, dependentes de backups diários e ensaio representativo. |
 | 19 | LGPD | Desenvolvimento e testes usam contas fictícias. Logs minimizam dados. | Formalizar finalidade, base legal, retenção e direitos. Exclusão de conta e exportação de dados ainda precisam de fluxo apropriado. |
 | 20 | Risco residual | Comprometimento da aplicação/host, vazamento de token ou dump e indisponibilidade de backup seguem possíveis. | Proteger segredos e chaves, monitorar, revisar reativação de sessões após recuperação e validar operação antes de dados reais. |
