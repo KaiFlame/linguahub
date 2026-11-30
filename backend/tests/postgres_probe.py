@@ -13,10 +13,13 @@ from sqlalchemy.exc import DBAPIError
 
 from app.curriculum import STUDY_LANGUAGES
 from app.database import DatabaseSettings
+from app.flashcards import CARD_LIST
+from app.learning import ERROR_LIST, NOTE_LIST, SESSION_LIST
 from app.progress import (
     ACTIVITY_TOTALS,
     DUE_CARDS,
     ERRORS_BY_TOPIC,
+    PROGRESS_SUMMARY,
     REPEATED_ERRORS,
     REVIEW_HISTORY,
     SESSIONS_BY_SOURCE,
@@ -26,6 +29,7 @@ from app.progress import (
 IDENTITY = text("SELECT app.current_student()")
 SET_DIGEST = text("SELECT set_config('linguahub.session_digest', :digest, true)")
 READ_NOTES = text("SELECT owner_id FROM app.notes")
+READ_KEYS = text("SELECT DISTINCT owner_id FROM app.idempotent_requests")
 RUNTIME = "linguahub_app"
 
 QUERIES = {
@@ -37,6 +41,11 @@ QUERIES = {
     "sessions_by_source": SESSIONS_BY_SOURCE,
     "activity_totals": ACTIVITY_TOTALS,
     "topic_difficulties": TOPIC_DIFFICULTIES,
+    "progress_summary": str(PROGRESS_SUMMARY),
+    "filtered_notes": NOTE_LIST,
+    "filtered_errors": ERROR_LIST,
+    "deck_cards": CARD_LIST,
+    "filtered_sessions": SESSION_LIST,
 }
 
 
@@ -64,6 +73,7 @@ def inspect_pool(engine: Engine, data: dict[str, Any]) -> None:
         pid = connection.exec_driver_sql("SELECT pg_backend_pid()").scalar_one()
         assert connection.execute(IDENTITY).scalar_one() is None
         assert connection.execute(READ_NOTES).all() == []
+        assert connection.execute(READ_KEYS).all() == []
         assert connection.exec_driver_sql("SELECT current_user").scalar_one() == RUNTIME
         assert (
             connection.exec_driver_sql(
@@ -71,13 +81,14 @@ def inspect_pool(engine: Engine, data: dict[str, Any]) -> None:
                 "WHERE n.nspname = 'app' AND c.relrowsecurity "
                 "AND c.relowner <> (SELECT oid FROM pg_roles WHERE rolname = current_user)"
             ).scalar_one()
-            == 8
+            == 9
         )
 
     with engine.begin() as connection:
         connection.execute(SET_DIGEST, {"digest": data["digest_a"]})
         assert connection.execute(IDENTITY).scalar_one() == a
         assert connection.execute(READ_NOTES).scalars().all() == [a]
+        assert connection.execute(READ_KEYS).scalars().all() == [a]
         parameters = {"id": data["note_b"]}
         assert (
             connection.execute(
@@ -97,9 +108,11 @@ def inspect_pool(engine: Engine, data: dict[str, Any]) -> None:
         assert connection.exec_driver_sql("SELECT pg_backend_pid()").scalar_one() == pid
         assert connection.execute(IDENTITY).scalar_one() is None
         assert connection.execute(READ_NOTES).all() == []
+        assert connection.execute(READ_KEYS).all() == []
         connection.execute(SET_DIGEST, {"digest": data["digest_b"]})
         assert connection.execute(IDENTITY).scalar_one() == b
         assert connection.execute(READ_NOTES).scalars().all() == [b]
+        assert connection.execute(READ_KEYS).scalars().all() == [b]
 
 
 def inspect_constraints(engine: Engine, data: dict[str, Any]) -> None:
@@ -109,6 +122,16 @@ def inspect_constraints(engine: Engine, data: dict[str, Any]) -> None:
         VALUES (:owner, 'de', :title, 'Corpo')
     """
     tests = (
+        (digest, "DELETE FROM app.competencies", {}, "42501"),
+        (
+            digest,
+            """
+            INSERT INTO app.idempotent_requests (owner_id, operation, request_key, fingerprint)
+            VALUES (:owner_b, 'note', gen_random_uuid(), repeat('a', 64))
+            """,
+            data,
+            "42501",
+        ),
         (None, insert_note, {"owner": data["owner_a"], "title": "sem sessão"}, "42501"),
         (digest, insert_note, {"owner": data["owner_b"], "title": "dono indevido"}, "42501"),
         (digest, insert_note, {"owner": data["owner_a"], "title": ""}, "23514"),
@@ -186,6 +209,20 @@ def examine_plans(connection: Connection, data: dict[str, Any]) -> None:
         "offset": 0,
     }
     connection.execute(SET_DIGEST, {"digest": data["digest_a"]})
+    deck_id = connection.execute(
+        text("SELECT deck_id FROM app.flashcards WHERE owner_id = :owner_id LIMIT 1"), params
+    ).scalar_one()
+    params.update(
+        {
+            "deck_id": deck_id,
+            "error_id": None,
+            "search": "Dificuldade",
+            "kind": "unspecified",
+            "classification": "grammar",
+            "source": None,
+            "topic_id": None,
+        }
+    )
     for name, statement in QUERIES.items():
         result = connection.execute(
             text("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + statement), params

@@ -1,4 +1,4 @@
-"""Valida a Etapa 02 com HTTP real e dois projetos descartáveis."""
+"""Valida a jornada e os contratos do MVP com HTTP e PostgreSQL reais."""
 
 import json
 import secrets
@@ -12,12 +12,14 @@ from time import perf_counter
 from typing import Any
 from uuid import uuid4
 
+from backend_mvp_checks import verify_mvp, verify_mvp_replay
 from db_archive import Compose, backup, restore
 from demo_data import DEMO_EMAILS, DemoAccount, LocalApi, demo_passwords, seed
 from provision_auth import provision
 from setup_env import ROOT, create_env
 from smoke import published_endpoint, run, sql, sql_output
 
+HEAD_REVISION = "0004"
 MIGRATOR = "linguahub_migrator"
 MIGRATION_PASSWORD = "MIGRATION_DB_PASSWORD"
 FOREIGN_TOPIC = "00000000-0000-4000-8000-000000000003"
@@ -77,7 +79,7 @@ def verify_migrations(stack: Compose) -> None:
     run(stack, "up", "-d", "--wait", "database")
     run(stack, "build", "backend")
     run(stack, "run", "--rm", "migrate")
-    assert version(stack) == "0003"
+    assert version(stack) == HEAD_REVISION
     run(stack, "run", "--rm", "migrate", "alembic", "downgrade", "0001")
     assert version(stack) == "0001"
 
@@ -113,8 +115,46 @@ def verify_migrations(stack: Compose) -> None:
         == "t"
     )
     migrator_sql(stack, "DROP TABLE app.flashcards;")
-    run(stack, "run", "--rm", "migrate")
+    run(stack, "run", "--rm", "migrate", "alembic", "upgrade", "0003")
     assert version(stack) == "0003"
+    migrator_sql(
+        stack,
+        """
+        WITH student AS (
+            INSERT INTO app.users (email, password_hash)
+            VALUES ('linguahub-legacy@example.org', '$argon2id$fixture')
+            RETURNING id
+        ), enrollment AS (
+            INSERT INTO app.user_languages (owner_id, language_code, initial_level, goal)
+            SELECT id, 'de', 'A1', 'Fixture anterior' FROM student
+            RETURNING owner_id, language_code
+        )
+        INSERT INTO app.study_sessions
+            (owner_id, language_code, source, activity, duration_minutes, studied_at)
+        SELECT owner_id, language_code, 'Agenda anterior', 'Atividade fictícia', 13, now()
+        FROM enrollment;
+    """,
+    )
+    run(stack, "run", "--rm", "migrate")
+    assert version(stack) == HEAD_REVISION
+    assert (
+        sql_output(
+            stack,
+            MIGRATOR,
+            "SELECT kind, duration_minutes FROM app.study_sessions WHERE source = 'Agenda anterior'",
+            MIGRATION_PASSWORD,
+        )
+        == "unspecified|13"
+    )
+    migrator_sql(
+        stack,
+        """
+        DELETE FROM app.study_sessions WHERE source = 'Agenda anterior';
+        DELETE FROM app.user_languages
+        WHERE owner_id = (SELECT id FROM app.users WHERE email = 'linguahub-legacy@example.org');
+        DELETE FROM app.users WHERE email = 'linguahub-legacy@example.org';
+    """,
+    )
     assert (
         sql_output(
             stack,
@@ -125,7 +165,7 @@ def verify_migrations(stack: Compose) -> None:
         == "fundacao"
     )
     print(
-        "OK: banco novo, reversão vazia, rollback de DDL e evolução preservando a Etapa 01.",
+        "OK: banco novo, reversão vazia, rollback de DDL e evolução das revisões 0001 e 0003.",
         flush=True,
     )
 
@@ -441,7 +481,9 @@ def verify(env_file: Path) -> None:
         a, b, password_a = verify_auth(api, source)
         note_a, note_b = notes_and_ownership(api, a, b)
         ids, summary, review = journey(api, a, b, note_a)
-        synthetic_for_plans(source, summary["topic_difficulties"][0]["topic_id"])
+        topic_id = summary["topic_difficulties"][0]["topic_id"]
+        synthetic_for_plans(source, topic_id)
+        keys = verify_mvp(api, a, b, review, ids["deck_b"], topic_id)
         data = {
             **ids,
             "owner_a": a.id,
@@ -460,7 +502,7 @@ def verify(env_file: Path) -> None:
             source, (a.email, password_a, a.token, b.token, ERROR["incorrect_answer"])
         )
         migration_must_fail(source, "downgrade", "0001", "Downgrade bloqueado")
-        assert version(source) == "0003"
+        assert version(source) == HEAD_REVISION
 
         run(source, "down")
         run(source, "up", "-d", "--wait", "backend")
@@ -474,6 +516,7 @@ def verify(env_file: Path) -> None:
             ]["activities"]
             == summary["activities"]
         )
+        verify_mvp_replay(restarted, a, b, keys)
         started = perf_counter()
         backup(source, archive)
         backup_seconds = perf_counter() - started
@@ -491,8 +534,9 @@ def verify(env_file: Path) -> None:
         )
         restored.request("GET", f"/notes/{note_b}", 404, token=a.token)
         restored.request("GET", f"/notes/{note_b}", 200, token=b.token)
-        assert version(target) == "0003"
+        assert version(target) == HEAD_REVISION
         probe_postgres(target, data, explain=False)
+        verify_mvp_replay(restored, a, b, keys)
         verified_seconds = perf_counter() - started
         print(
             f"OK: persistência e restore. Dump={archive.stat().st_size} bytes "
@@ -508,7 +552,7 @@ def verify(env_file: Path) -> None:
 
 
 def main() -> None:
-    with TemporaryDirectory(prefix="linguahub-etapa02-") as directory:
+    with TemporaryDirectory(prefix="linguahub-mvp-") as directory:
         env_file = Path(directory) / ".env"
         create_env(env_file, frontend_port=0, backend_port=0)
         verify(env_file)

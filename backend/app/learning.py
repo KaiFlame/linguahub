@@ -16,13 +16,55 @@ from app.contracts import (
     LanguageCode,
     PageLimit,
     PageOffset,
+    QueryTime,
     ShortText,
+    StudyKind,
     Title,
     check_event_time,
+    check_window,
 )
 from app.curriculum import require_enrollment
+from app.idempotency import CreationKey, record_creation, reserve_creation
 
 router = APIRouter(prefix="/api", tags=["Registros de aprendizagem"])
+
+NOTE_LIST = """
+    SELECT id, language_code, title, body, created_at FROM app.notes
+    WHERE owner_id = :owner_id
+      AND (CAST(:language_code AS text) IS NULL OR language_code = :language_code)
+      AND (CAST(:search AS text) IS NULL OR strpos(lower(title), lower(:search)) > 0
+           OR strpos(lower(body), lower(:search)) > 0)
+    ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset
+"""
+ERROR_LIST = """
+    SELECT e.id, e.language_code, e.context, e.incorrect_answer, e.correction,
+           e.source, e.classification, e.occurred_at,
+           ARRAY(SELECT et.topic_id FROM app.error_topics et
+                 WHERE et.owner_id = e.owner_id AND et.language_code = e.language_code
+                   AND et.error_id = e.id ORDER BY et.topic_id) AS topic_ids
+    FROM app.errors e WHERE e.owner_id = :owner_id
+    AND (CAST(:error_id AS uuid) IS NULL OR e.id = :error_id)
+    AND (CAST(:language_code AS text) IS NULL OR e.language_code = :language_code)
+    AND (CAST(:classification AS text) IS NULL OR e.classification = :classification)
+    AND (CAST(:source AS text) IS NULL OR lower(e.source) = lower(:source))
+    AND (CAST(:start_at AS timestamptz) IS NULL OR e.occurred_at >= :start_at)
+    AND (CAST(:end_at AS timestamptz) IS NULL OR e.occurred_at < :end_at)
+    AND (CAST(:topic_id AS uuid) IS NULL OR EXISTS (
+        SELECT 1 FROM app.error_topics et
+        WHERE (et.owner_id, et.language_code, et.error_id) = (e.owner_id, e.language_code, e.id)
+          AND et.topic_id = :topic_id
+    ))
+    ORDER BY e.occurred_at DESC, e.id LIMIT :limit OFFSET :offset
+"""
+SESSION_LIST = """
+    SELECT id, language_code, source, activity, duration_minutes, studied_at, kind
+    FROM app.study_sessions WHERE owner_id = :owner_id AND language_code = :language_code
+      AND (CAST(:kind AS text) IS NULL OR kind = :kind)
+      AND (CAST(:source AS text) IS NULL OR lower(source) = lower(:source))
+      AND (CAST(:start_at AS timestamptz) IS NULL OR studied_at >= :start_at)
+      AND (CAST(:end_at AS timestamptz) IS NULL OR studied_at < :end_at)
+    ORDER BY studied_at DESC, id LIMIT :limit OFFSET :offset
+"""
 
 
 class NoteContent(Input):
@@ -39,13 +81,16 @@ class Note(NoteCreate):
     created_at: datetime
 
 
-class ErrorCreate(Input):
+class ErrorClassification(Input):
+    classification: Classification
+
+
+class ErrorCreate(ErrorClassification):
     language_code: LanguageCode
     context: Context
     incorrect_answer: Answer
     correction: Answer
     source: ShortText
-    classification: Classification
     occurred_at: AwareDatetime | None = None
 
     @model_validator(mode="after")
@@ -73,6 +118,7 @@ class StudySessionCreate(Input):
     activity: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     duration_minutes: Annotated[int, Field(strict=True, ge=1, le=720)]
     studied_at: AwareDatetime | None = None
+    kind: StudyKind = "unspecified"
 
 
 class StudySession(StudySessionCreate):
@@ -81,9 +127,12 @@ class StudySession(StudySessionCreate):
 
 
 @router.post("/notes", response_model=Note, status_code=201)
-def create_note(data: NoteCreate, student: Student) -> dict[str, Any]:
+def create_note(data: NoteCreate, student: Student, key: CreationKey = None) -> dict[str, Any]:
+    reference = reserve_creation(student, "note", key, data)
+    if reference is not None:
+        return get_note(UUID(reference), student)
     require_enrollment(student, data.language_code)
-    return student.one(
+    result = student.one(
         """
         INSERT INTO app.notes (owner_id, language_code, title, body)
         VALUES (:owner_id, :language_code, :title, :body)
@@ -91,23 +140,22 @@ def create_note(data: NoteCreate, student: Student) -> dict[str, Any]:
         """,
         **data.model_dump(),
     )
+    record_creation(student, "note", key, result["id"])
+    return result
 
 
 @router.get("/notes", response_model=list[Note])
 def list_notes(
     student: Student,
     language_code: Annotated[LanguageCode | None, Query()] = None,
+    search: Annotated[ShortText | None, Query(alias="q")] = None,
     limit: PageLimit = 50,
     offset: PageOffset = 0,
 ) -> list[dict[str, Any]]:
     return student.many(
-        """
-        SELECT id, language_code, title, body, created_at FROM app.notes
-        WHERE owner_id = :owner_id
-          AND (CAST(:language_code AS text) IS NULL OR language_code = :language_code)
-        ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset
-        """,
+        NOTE_LIST,
         language_code=language_code,
+        search=search,
         limit=limit,
         offset=offset,
     )
@@ -153,10 +201,13 @@ def delete_note(note_id: UUID, student: Student) -> Response:
 
 
 @router.post("/errors", response_model=LearningError, status_code=201)
-def create_error(data: ErrorCreate, student: Student) -> dict[str, Any]:
+def create_error(data: ErrorCreate, student: Student, key: CreationKey = None) -> dict[str, Any]:
+    reference = reserve_creation(student, "error", key, data)
+    if reference is not None:
+        return get_error(UUID(reference), student)
     check_event_time(data.occurred_at)
     require_enrollment(student, data.language_code)
-    return student.one(
+    result = student.one(
         """
         INSERT INTO app.errors (
             owner_id, language_code, context, incorrect_answer, correction,
@@ -170,30 +221,64 @@ def create_error(data: ErrorCreate, student: Student) -> dict[str, Any]:
         """,
         **data.model_dump(),
     )
+    record_creation(student, "error", key, result["id"])
+    return result
 
 
 @router.get("/errors", response_model=list[LearningError])
 def list_errors(
     student: Student,
     language_code: Annotated[LanguageCode, Query()],
+    classification: Annotated[Classification | None, Query()] = None,
+    source: Annotated[ShortText | None, Query()] = None,
+    topic_id: UUID | None = None,
+    start_at: QueryTime = None,
+    end_at: QueryTime = None,
     limit: PageLimit = 50,
     offset: PageOffset = 0,
 ) -> list[dict[str, Any]]:
+    check_window(start_at, end_at)
     return student.many(
-        """
-        SELECT e.id, e.language_code, e.context, e.incorrect_answer, e.correction,
-               e.source, e.classification, e.occurred_at,
-               ARRAY(SELECT et.topic_id FROM app.error_topics et
-                     WHERE et.owner_id = e.owner_id AND et.language_code = e.language_code
-                       AND et.error_id = e.id ORDER BY et.topic_id) AS topic_ids
-        FROM app.errors e
-        WHERE e.owner_id = :owner_id AND e.language_code = :language_code
-        ORDER BY e.occurred_at DESC, e.id LIMIT :limit OFFSET :offset
-        """,
+        ERROR_LIST,
+        error_id=None,
         language_code=language_code,
+        classification=classification,
+        source=source,
+        topic_id=topic_id,
+        start_at=start_at,
+        end_at=end_at,
         limit=limit,
         offset=offset,
     )
+
+
+@router.get("/errors/{error_id}", response_model=LearningError)
+def get_error(error_id: UUID, student: Student) -> dict[str, Any]:
+    return student.owned(
+        ERROR_LIST,
+        error_id=error_id,
+        language_code=None,
+        classification=None,
+        source=None,
+        topic_id=None,
+        start_at=None,
+        end_at=None,
+        limit=1,
+        offset=0,
+    )
+
+
+@router.patch("/errors/{error_id}/classification", response_model=LearningError)
+def classify_error(error_id: UUID, data: ErrorClassification, student: Student) -> dict[str, Any]:
+    student.owned(
+        """
+        UPDATE app.errors SET classification = :classification
+        WHERE owner_id = :owner_id AND id = :error_id RETURNING id
+        """,
+        error_id=error_id,
+        classification=data.classification,
+    )
+    return get_error(error_id, student)
 
 
 @router.put("/errors/{error_id}/topics/{topic_id}", status_code=204)
@@ -220,38 +305,75 @@ def attach_topic(error_id: UUID, topic_id: UUID, student: Student) -> Response:
     return Response(status_code=204)
 
 
+@router.delete("/errors/{error_id}/topics/{topic_id}", status_code=204)
+def detach_topic(error_id: UUID, topic_id: UUID, student: Student) -> Response:
+    error = student.owned(
+        "SELECT language_code FROM app.errors WHERE owner_id = :owner_id AND id = :error_id",
+        error_id=error_id,
+    )
+    student.execute(
+        """
+        DELETE FROM app.error_topics
+        WHERE owner_id = :owner_id AND language_code = :language_code
+          AND error_id = :error_id AND topic_id = :topic_id
+        """,
+        error_id=error_id,
+        language_code=error["language_code"],
+        topic_id=topic_id,
+    )
+    return Response(status_code=204)
+
+
 @router.post("/study-sessions", response_model=StudySession, status_code=201)
-def record_study_session(data: StudySessionCreate, student: Student) -> dict[str, Any]:
+def record_study_session(
+    data: StudySessionCreate, student: Student, key: CreationKey = None
+) -> dict[str, Any]:
+    reference = reserve_creation(student, "study_session", key, data)
+    if reference is not None:
+        return student.owned(
+            """
+            SELECT id, language_code, source, activity, duration_minutes, studied_at, kind
+            FROM app.study_sessions WHERE owner_id = :owner_id AND id = :session_id
+            """,
+            session_id=UUID(reference),
+        )
     check_event_time(data.studied_at)
     require_enrollment(student, data.language_code)
-    return student.one(
+    result = student.one(
         """
         INSERT INTO app.study_sessions (
-            owner_id, language_code, source, activity, duration_minutes, studied_at
+            owner_id, language_code, source, activity, duration_minutes, studied_at, kind
         ) VALUES (
             :owner_id, :language_code, :source, :activity, :duration_minutes,
-            COALESCE(CAST(:studied_at AS timestamptz), statement_timestamp())
+            COALESCE(CAST(:studied_at AS timestamptz), statement_timestamp()), :kind
         )
-        RETURNING id, language_code, source, activity, duration_minutes, studied_at
+        RETURNING id, language_code, source, activity, duration_minutes, studied_at, kind
         """,
         **data.model_dump(),
     )
+    record_creation(student, "study_session", key, result["id"])
+    return result
 
 
 @router.get("/study-sessions", response_model=list[StudySession])
 def study_sessions(
     student: Student,
     language_code: Annotated[LanguageCode, Query()],
+    kind: Annotated[StudyKind | None, Query()] = None,
+    source: Annotated[ShortText | None, Query()] = None,
+    start_at: QueryTime = None,
+    end_at: QueryTime = None,
     limit: PageLimit = 50,
     offset: PageOffset = 0,
 ) -> list[dict[str, Any]]:
+    check_window(start_at, end_at)
     return student.many(
-        """
-        SELECT id, language_code, source, activity, duration_minutes, studied_at
-        FROM app.study_sessions WHERE owner_id = :owner_id AND language_code = :language_code
-        ORDER BY studied_at DESC, id LIMIT :limit OFFSET :offset
-        """,
+        SESSION_LIST,
         language_code=language_code,
+        kind=kind,
+        source=source,
+        start_at=start_at,
+        end_at=end_at,
         limit=limit,
         offset=offset,
     )

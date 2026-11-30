@@ -3,10 +3,12 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import AwareDatetime, BaseModel
+from pydantic import BaseModel
+from sqlalchemy import func, literal_column, select, text
+from sqlalchemy.sql import ColumnElement
 
 from app.auth import Student
-from app.contracts import Classification, LanguageCode, PageLimit, PageOffset
+from app.contracts import Classification, LanguageCode, PageLimit, PageOffset, QueryTime
 from app.curriculum import require_enrollment
 from app.flashcards import Flashcard, Review
 
@@ -86,6 +88,25 @@ TOPIC_DIFFICULTIES = """
 """
 
 
+def json_rows(statement: str, name: str) -> ColumnElement[Any]:
+    rows = text(statement).columns().subquery()
+    aggregate = select(func.json_agg(rows.table_valued())).select_from(rows).scalar_subquery()
+    return func.coalesce(aggregate, literal_column("'[]'::json")).label(name)
+
+
+activity_counts = text(ACTIVITY_TOTALS).columns().subquery()
+PROGRESS_SUMMARY = select(
+    select(func.row_to_json(activity_counts.table_valued()))
+    .select_from(activity_counts)
+    .scalar_subquery()
+    .label("activities"),
+    json_rows(ERRORS_BY_TOPIC, "errors_by_topic"),
+    json_rows(REPEATED_ERRORS, "recurring_errors"),
+    json_rows(TOPIC_DIFFICULTIES, "topic_difficulties"),
+    json_rows(SESSIONS_BY_SOURCE, "sessions_by_source"),
+)
+
+
 class TopicCount(BaseModel):
     topic_id: UUID
     title: str
@@ -130,9 +151,6 @@ class Summary(BaseModel):
     topic_difficulties: list[TopicDifficulty]
     sessions_by_source: list[SessionSummary]
     activities: ActivityTotals
-
-
-QueryTime = Annotated[AwareDatetime | None, Query()]
 
 
 def report_window(start_at: datetime | None, end_at: datetime | None) -> tuple[datetime, datetime]:
@@ -186,12 +204,16 @@ def progress(
     require_enrollment(student, language_code)
     start, end = report_window(start_at, end_at)
     parameters = {"language_code": language_code, "start_at": start, "end_at": end, "limit": limit}
-    counts = student.one(ACTIVITY_TOTALS, **parameters)
+    summary = (
+        student.connection.execute(PROGRESS_SUMMARY, {"owner_id": student.owner_id, **parameters})
+        .mappings()
+        .one()
+    )
+    counts = summary["activities"]
     return {
-        **{key: parameters[key] for key in ("language_code", "start_at", "end_at")},
-        "errors_by_topic": student.many(ERRORS_BY_TOPIC, **parameters),
-        "recurring_errors": student.many(REPEATED_ERRORS, **parameters),
-        "topic_difficulties": student.many(TOPIC_DIFFICULTIES, **parameters),
-        "sessions_by_source": student.many(SESSIONS_BY_SOURCE, **parameters),
+        **summary,
+        "language_code": language_code,
+        "start_at": start,
+        "end_at": end,
         "activities": {**counts, "total": sum(counts.values())},
     }

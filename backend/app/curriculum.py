@@ -7,6 +7,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.auth import Student, StudentSession
 from app.contracts import Input, LanguageCode, Level, PageLimit, PageOffset
+from app.idempotency import CreationKey, record_creation, reserve_creation
 
 router = APIRouter(prefix="/api", tags=["Idiomas e currículo"])
 
@@ -16,10 +17,18 @@ class Language(BaseModel):
     name: str
 
 
-class EnrollmentCreate(Input):
-    language_code: LanguageCode
+class Competency(BaseModel):
+    code: str
+    name: str
+
+
+class EnrollmentSettings(Input):
     initial_level: Level
     goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class EnrollmentCreate(EnrollmentSettings):
+    language_code: LanguageCode
 
 
 class Enrollment(EnrollmentCreate):
@@ -37,14 +46,13 @@ class Topic(BaseModel):
     prerequisite_ids: list[UUID]
 
 
-STUDY_LANGUAGES = """
+ENROLLMENT_SELECT = """
     SELECT ul.language_code, l.name AS language_name, ul.initial_level, ul.goal, ul.enrolled_at
     FROM app.user_languages ul
     JOIN app.languages l ON l.code = ul.language_code
     WHERE ul.owner_id = :owner_id
-    ORDER BY ul.language_code
-    LIMIT :limit OFFSET :offset
 """
+STUDY_LANGUAGES = ENROLLMENT_SELECT + " ORDER BY ul.language_code LIMIT :limit OFFSET :offset"
 
 
 def require_enrollment(student: StudentSession, language_code: str) -> None:
@@ -68,8 +76,19 @@ def languages(
     )
 
 
+@router.get("/competencies", response_model=list[Competency])
+def competencies(student: Student) -> list[dict[str, Any]]:
+    return student.many("SELECT code, name FROM app.competencies ORDER BY code")
+
+
 @router.post("/study-languages", response_model=Enrollment, status_code=201)
-def enroll(data: EnrollmentCreate, student: Student) -> dict[str, Any]:
+def enroll(data: EnrollmentCreate, student: Student, key: CreationKey = None) -> dict[str, Any]:
+    reference = reserve_creation(student, "enrollment", key, data)
+    if reference is not None:
+        return student.owned(
+            ENROLLMENT_SELECT + " AND ul.language_code = :language_code",
+            language_code=reference,
+        )
     language = student.owned(
         "SELECT name FROM app.languages WHERE code = :code",
         code=data.language_code,
@@ -89,6 +108,7 @@ def enroll(data: EnrollmentCreate, student: Student) -> dict[str, Any]:
     )
     if record is None:
         raise HTTPException(409, "O idioma já está na sua lista de estudo.")
+    record_creation(student, "enrollment", key, data.language_code)
     return {**record, "language_name": language["name"]}
 
 
@@ -97,6 +117,25 @@ def study_languages(
     student: Student, limit: PageLimit = 50, offset: PageOffset = 0
 ) -> list[dict[str, Any]]:
     return student.many(STUDY_LANGUAGES, limit=limit, offset=offset)
+
+
+@router.put("/study-languages/{language_code}", response_model=Enrollment)
+def update_enrollment(
+    language_code: LanguageCode, data: EnrollmentSettings, student: Student
+) -> dict[str, Any]:
+    return student.owned(
+        """
+        UPDATE app.user_languages ul
+        SET initial_level = :initial_level, goal = :goal
+        FROM app.languages l
+        WHERE ul.owner_id = :owner_id AND ul.language_code = :language_code
+          AND l.code = ul.language_code
+        RETURNING ul.language_code, l.name AS language_name, ul.initial_level, ul.goal,
+                  ul.enrolled_at
+        """,
+        language_code=language_code,
+        **data.model_dump(),
+    )
 
 
 @router.get("/topics", response_model=list[Topic])

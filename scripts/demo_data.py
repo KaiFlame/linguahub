@@ -48,6 +48,7 @@ class LocalApi:
         *,
         payload: dict[str, Any] | None = None,
         token: str | None = None,
+        idempotency_key: str | None = None,
     ) -> tuple[int, Any]:
         headers = {"Accept": "application/json"}
         body = None
@@ -56,6 +57,8 @@ class LocalApi:
             body = json.dumps(payload).encode("utf-8")
         if token is not None:
             headers["Authorization"] = f"Bearer {token}"
+        if idempotency_key is not None:
+            headers["Idempotency-Key"] = idempotency_key
         req = Request(
             f"{self.base_url}/api{path}", data=body, headers=headers, method=method
         )
