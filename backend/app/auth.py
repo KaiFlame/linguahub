@@ -16,6 +16,7 @@ from sqlalchemy import CursorResult, text
 from sqlalchemy.engine import Connection
 
 from app.audit import audit
+from app.contracts import ApiError
 from app.database import get_auth_engine, get_engine
 
 router = APIRouter(prefix="/api", tags=["Conta e sessão"])
@@ -117,7 +118,12 @@ def rate_limit(request: Request, action: str, email: str | None = None) -> None:
         raise HTTPException(429, "Limite de tentativas atingido.", {"Retry-After": "300"})
 
 
-@router.post("/auth/register", response_model=AccountCreated, status_code=201)
+@router.post(
+    "/auth/register",
+    response_model=AccountCreated,
+    status_code=201,
+    responses={429: {"model": ApiError, "description": "Limite de tentativas atingido."}},
+)
 def register(data: Credentials, request: Request) -> AccountCreated:
     rate_limit(request, "register")
     address = data.email.lower()
@@ -134,7 +140,11 @@ def register(data: Credentials, request: Request) -> AccountCreated:
     return AccountCreated(id=student_id)
 
 
-@router.post("/auth/login", response_model=SessionCreated)
+@router.post(
+    "/auth/login",
+    response_model=SessionCreated,
+    responses={429: {"model": ApiError, "description": "Limite de tentativas atingido."}},
+)
 def login(data: Credentials, request: Request) -> SessionCreated:
     address = data.email.lower()
     rate_limit(request, "login", address)

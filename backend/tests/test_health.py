@@ -33,5 +33,8 @@ def test_health_with_unavailable_connection(
         engine.dispose()
 
     assert response.status_code == 503
-    assert response.json() == {"detail": "Banco de dados indisponível."}
+    assert response.json() == {
+        "code": "service_unavailable",
+        "detail": "Banco de dados indisponível.",
+    }
     assert response.headers["Cache-Control"] == "no-store"
