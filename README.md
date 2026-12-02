@@ -13,6 +13,13 @@ tutor opcional com fontes rastreáveis. A biblioteca funciona com o currículo
 importado. O tutor também precisa dos vetores e do Ollama local.
 [Execução, modelos e evidências](docs/evidence/etapa-05.md).
 
+A **Etapa 06** acrescenta perfil de aprendizagem por idioma, recomendações
+explicadas, diagnóstico de dificuldades e exercícios de lacuna com correção
+determinística. Abra **Visão geral → Abrir meu plano** ou **Perfil de
+aprendizagem**. O currículo piloto deve estar importado. O modelo local é
+opcional para explicações e sugestão de classificação.
+[Algoritmos, reprodução e evidências](docs/evidence/etapa-06.md).
+
 ## Arquitetura e ferramentas
 
 | Serviço | Escolha | Função |
@@ -193,9 +200,9 @@ de retenção e recuperação. O acesso remoto e a hospedagem definitiva continu
 pendentes. Os manifestos incluem AMD64 e ARM64. Faltam execuções no macOS Intel,
 Apple Silicon e Windows 10.
 
-A demonstração da Etapa 05 parte de um erro em alemão para consultar a regra,
-conferir a referência e salvar uma nota ou cartão com confirmação. Agentes,
-memória adaptativa, extensão, integrações externas, OCR, escrita e pronúncia
-permanecem no roadmap.
+A demonstração da Etapa 06 compara duas contas com dificuldades diferentes
+em alemão. O estudante pode justificar a sugestão pelas evidências, praticar,
+corrigir a estimativa e retirar tópicos da personalização. Extensão,
+integrações externas, OCR, escrita e pronúncia permanecem no roadmap.
 [Autorização no banco](docs/security/autorizacao-rls.md) ·
 [Regras do MVP](docs/requirements/regras-mvp.md).

@@ -63,3 +63,19 @@ relatórios da [Etapa 01](../evidence/etapa-01.md), [Etapa 02](../evidence/etapa
 - **Questões 15, 19 e 20.** O fluxo não guarda o texto da pergunta nem embeddings pessoais. O estudante escolhe incluir o objetivo e histórico recente, e confirma a gravação de notas e cartões. O processamento local ainda depende da confiança no operador e no runtime autorizado. A avaliação de respostas e ataques variados requer revisão adicional.
 
 [Evidências da Etapa 05](../evidence/etapa-05.md).
+
+## Aprendizagem adaptativa na Etapa 06
+
+- **Questões 04, 05 e 09.** Quatro tabelas privadas adicionais usam RLS e
+  vínculos compostos. O proprietário vem da sessão. A API valida o idioma e
+  o objeto antes de encaminhar diagnóstico, planejamento ou prática.
+- **Questões 10, 15 e 19.** Tentativas deduplicadas por evento registram a
+  alternativa e o resultado. Preferências podem suspender recomendações e o
+  estudante pode corrigir ou excluir uma inferência. Os logs registram o
+  resultado da operação e o identificador da requisição.
+- **Questões 08, 11 e 20.** A IA continua opcional na rede interna do
+  overlay. O diagnóstico filtra comandos explícitos e valida a saída
+  estruturada. Uma sugestão semanticamente errada ainda pode passar na
+  validação estrutural. A revisão humana continua necessária.
+
+[Evidências da Etapa 06](../evidence/etapa-06.md).

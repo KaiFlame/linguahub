@@ -97,3 +97,20 @@ O corpus tem leitura pelo runtime e a gravação é administrativa. O tutor
 consulta o histórico pelas tabelas privadas protegidas por RLS. O piloto usa
 ordenação exata por distância cosseno após os filtros relacionais.
 [Evidências da Etapa 05](../evidence/etapa-05.md).
+
+## Aprendizagem adaptativa
+
+A revisão `0007` acrescenta quatro tabelas privadas, com políticas RLS e
+chaves compostas de proprietário, idioma e tópico conforme a relação.
+
+| Entidade | Cardinalidade e dados |
+| --- | --- |
+| `learning_preferences` | Zero ou uma por inscrição. Guarda ativação, prioridade, interesses declarados e data. Meta e nível continuam na inscrição. |
+| `topic_memory` | Zero ou uma por inscrição e tópico. Guarda origem, estado, resumo de evidência e atualização. Correção elimina o resumo automático. Exclusão conserva somente a marca que impede regeneração. |
+| `recommendations` | Muitas por inscrição e tópico, com assinatura de deduplicação, tipo, estado, justificativa e evidências usadas. |
+| `exercise_attempts` | Muitos eventos por estudante. Guarda identificador da questão autoral, opção, correção e data. A chave inclui o proprietário e o evento. |
+
+Notas, erros, revisões e sessões permanecem nas tabelas originais. A memória
+usa contagens resumidas e referências curriculares. O auditor registra nomes
+de eventos, estado e identificador da requisição no fluxo existente.
+[Regras e evidências da Etapa 06](../evidence/etapa-06.md).

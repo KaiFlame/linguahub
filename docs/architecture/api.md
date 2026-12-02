@@ -1,7 +1,7 @@
 # API do MVP
 
 O OpenAPI versionado em execução está em `GET /api/openapi.json` e identifica a
-API como 0.5.0. O endereço direto de desenvolvimento é `http://127.0.0.1:8000`.
+API como 0.6.0. O endereço direto de desenvolvimento é `http://127.0.0.1:8000`.
 Pela página em `http://127.0.0.1:5173`, o Vite encaminha caminhos relativos
 `/api/...` ao FastAPI. Rotas privadas recebem `Authorization: Bearer <token>`.
 Quando houver corpo, use JSON.
@@ -10,6 +10,12 @@ Quando houver corpo, use JSON.
 | --- | --- | --- |
 | `/curriculum?language_code=de` | GET | Tópicos curados, proposta de faixa, objetivos, competências, exemplos, pré-requisitos e referências. Aceita `topic_id` e paginação. |
 | `/tutor` | POST | Explicação local com fontes conferidas. Recebe `question`, `language_code`, `answer_language` (`pt`/`de`), `topic_id`, `source`, `version`, `note_id`, `error_id` e `include_history`. Somente pergunta e idioma de estudo são obrigatórios. |
+| `/adaptive/actions` | POST | Encaminhamento tipado. Recebe `language_code` e `intent`. Veja o contrato abaixo. |
+| `/adaptive/{language_code}/profile` · `/plan` · `/difficulties` | GET | Perfil, proposta e histórico do plano, e grupos de erros. `difficulties` aceita `days` de 7 a 90, com padrão de 30. |
+| `/adaptive/{language_code}/preferences` | PUT | Grava `enabled`, `focus` (`balanced`, `review`, `practice`) e `interests` até 240 caracteres. |
+| `/adaptive/{language_code}/topics/{topic_id}/memory` | PUT, DELETE | PUT recebe `state` para corrigir uma estimativa. DELETE retira o tópico da personalização e elimina o estado e a evidência persistidos no item de memória. Ambos retornam 204. |
+| `/adaptive/{language_code}/recommendations/{id}` | PATCH | Confirma `status` como `accepted` ou `ignored`. Reenvio do mesmo estado retorna 204. |
+| `/adaptive/{language_code}/attempts` | POST | Registra `event_id`, `exercise_code` e `choice` como índice da opção a partir de zero. Reenvio idêntico devolve o evento original. ID com corpo divergente retorna 409. |
 | `/health` · `/openapi.json` | GET | Saúde e contrato público do ambiente local |
 | `/auth/register` | POST | `email`, `password` de 12 a 128 caracteres. Retorna o identificador de conta |
 | `/auth/login` · `/auth/logout` | POST | Login retorna `access_token`, `token_type` e `expires_at`. Logout revoga a sessão enviada |
@@ -28,7 +34,7 @@ Quando houver corpo, use JSON.
 | `/flashcards` | POST, GET | Cria cartão ou lista com `language_code` e `deck_id` opcional. Na criação, `deck_id`, `front`, `back` e opcionais `context`, `error_id` ou `note_id`. Com erro de origem, frente e verso podem ser derivados |
 | `/flashcards/{flashcard_id}` | GET, PUT, DELETE | Consulta, edita ou exclui cartão sem histórico. PUT recebe frente e verso, `context` opcional (omitido ou nulo limpa o contexto) e `deck_id` opcional para mover dentro do mesmo idioma |
 | `/flashcards/{flashcard_id}/reviews` | POST | Registra `event_id` UUID e `rating` (`again`, `hard`, `good`, `easy`) |
-| `/review-queue` · `/reviews` | GET | Cartões vencidos ou eventos por idioma. Histórico também aceita período |
+| `/review-queue` · `/reviews` | GET | Cartões vencidos ou eventos por idioma. A fila aceita `topic_id` vinculado a erro de origem. O histórico aceita período. |
 | `/study-sessions` | POST, GET | Sessões manuais com idioma, `source`, `activity`, `duration_minutes`, `studied_at` opcional e `kind` (`internal`, `external` ou `unspecified`). Lista com tipo, origem e período opcionais |
 | `/progress` | GET | Dificuldades, recorrências, origens e contagens por idioma e período |
 
@@ -38,6 +44,15 @@ histórico de revisões e o progresso usam os últimos 30 dias por padrão. Filt
 de origem comparam o texto completo sem distinguir caixa.
 
 ## Exemplos exercitados na verificação
+
+| `intent` | Campos adicionais | Resultado |
+| --- | --- | --- |
+| `explain` | Campos de `/tutor` | Resposta RAG com referências conferidas. |
+| `diagnose` | `error_id`, `use_model` opcional | Proposta de tópico e classificação com origem e estado da inferência. A confirmação passa pelos controles de edição existentes. |
+| `recommend` | Nenhum | Grava a proposta atual de forma idempotente, quando a personalização está ativa. |
+| `prepare_review` | `topic_id` | Contagem de cartões, exercício disponível e erro próprio sugerido para preparar cartão. |
+| `generate_exercise` | `topic_id` | Seleção de questão do catálogo autoral, com versão curricular e fonte, sem expor o gabarito. |
+| `progress` | Nenhum | Perfil de aprendizagem, com evidências e pré-requisitos por tópico. |
 
 O tutor exige inscrição no idioma. Referências privadas são resolvidas com a
 sessão, RLS e o idioma ativo. A resposta indica `answered` ou
