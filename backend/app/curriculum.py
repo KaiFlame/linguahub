@@ -7,6 +7,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.auth import Student, StudentSession
 from app.contracts import Input, LanguageCode, Level, PageLimit, PageOffset
+from app.curriculum_import import Source
 from app.idempotency import CreationKey, record_creation, reserve_creation
 
 router = APIRouter(prefix="/api", tags=["Idiomas e currículo"])
@@ -44,6 +45,50 @@ class Topic(BaseModel):
     illustrative: bool
     reference_level: Level | None
     prerequisite_ids: list[UUID]
+
+
+class TopicGuide(Topic):
+    category: str
+    competency_code: str
+    pilot_band: Level
+    editorial_status: str
+    objective: str
+    rule: str
+    examples: str
+    version: str
+    section: str
+    section_url: str
+    source: Source
+
+
+@router.get("/curriculum", response_model=list[TopicGuide])
+def curriculum_guides(
+    student: Student,
+    language_code: Annotated[LanguageCode, Query()],
+    topic_id: UUID | None = None,
+    limit: PageLimit = 50,
+    offset: PageOffset = 0,
+) -> list[dict[str, Any]]:
+    return student.many(
+        """
+        SELECT t.id, t.slug, t.title, t.language_code, t.illustrative, t.reference_level,
+               d.category, d.competency_code, d.pilot_band, d.editorial_status, d.objective,
+               d.rule, d.examples, d.section, d.section_url, d.version, s.metadata AS source,
+               ARRAY(SELECT p.prerequisite_id FROM app.topic_prerequisites p
+                     WHERE p.language_code = t.language_code AND p.topic_id = t.id
+                     ORDER BY p.prerequisite_id) AS prerequisite_ids
+        FROM app.topic_details d JOIN app.topics t
+            ON (t.language_code, t.id) = (d.language_code, d.topic_id)
+        JOIN app.linguistic_sources s ON s.code = d.source_code
+        WHERE d.language_code = :language_code
+          AND (CAST(:topic_id AS uuid) IS NULL OR d.topic_id = :topic_id)
+        ORDER BY d.pilot_band, d.category, t.slug LIMIT :limit OFFSET :offset
+        """,
+        language_code=language_code,
+        topic_id=topic_id,
+        limit=limit,
+        offset=offset,
+    )
 
 
 ENROLLMENT_SELECT = """

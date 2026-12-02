@@ -1,0 +1,424 @@
+{
+  "language_code": "de",
+  "version": "1.0.0",
+  "source": {
+    "code": "grimm-grammar",
+    "title": "Grimm Grammar",
+    "author": "Zsuzsanna Abrams",
+    "institution": "COERLL, The University of Texas at Austin",
+    "url": "https://coerll.utexas.edu/gg/",
+    "license": "CC BY (versão não indicada na ficha do catálogo)",
+    "license_url": "https://coerll.utexas.edu/coerll/oer/grimm-grammar/",
+    "edition": "Versão web, sem numeração publicada",
+    "accessed_on": "2026-12-02",
+    "adaptation": "Sínteses em alemão e exemplos redigidos para o LinguaHub; consulte a seção original."
+  },
+  "topics": [
+    {
+      "slug": "genero",
+      "title": "Gênero dos substantivos",
+      "category": "nomes",
+      "pilot_band": "A1",
+      "competency_code": "reading",
+      "section": "no_02",
+      "section_url": "https://coerll.utexas.edu/gg/gr/no_02.html",
+      "objective": "Reconhecer gênero lexical com o substantivo.",
+      "rule": "Deutsche Substantive haben maskulines, feminines oder neutrales Genus. Man lernt das Genus am besten zusammen mit dem Wort.",
+      "examples": "der Zug, die Brücke, das Glas",
+      "prerequisites": [],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "artigos-definidos",
+      "title": "Artigos definidos",
+      "category": "determinantes",
+      "pilot_band": "A1",
+      "competency_code": "reading",
+      "section": "det_01",
+      "section_url": "https://coerll.utexas.edu/gg/gr/det_01.html",
+      "objective": "Identificar artigos definidos no nominativo.",
+      "rule": "Im Nominativ Singular stehen der für Maskulinum, die für Femininum und das für Neutrum. Im Plural steht die.",
+      "examples": "Der Zug kommt. Die Brücke ist alt.",
+      "prerequisites": [
+        "genero"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "artigos-indefinidos",
+      "title": "Artigos indefinidos",
+      "category": "determinantes",
+      "pilot_band": "A1",
+      "competency_code": "writing",
+      "section": "det_03",
+      "section_url": "https://coerll.utexas.edu/gg/gr/det_03.html",
+      "objective": "Apresentar um referente novo no singular.",
+      "rule": "Im Nominativ steht ein bei maskulinen und neutralen Substantiven, eine bei femininen. Ein hat keinen Plural.",
+      "examples": "Ein Bus hält. Eine Frau winkt.",
+      "prerequisites": [
+        "genero"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "plural",
+      "title": "Plural dos substantivos",
+      "category": "nomes",
+      "pilot_band": "A1",
+      "competency_code": "reading",
+      "section": "no_03",
+      "section_url": "https://coerll.utexas.edu/gg/gr/no_03.html",
+      "objective": "Reconhecer marcas de plural e aprender o plural junto à palavra.",
+      "rule": "Der Plural kann unter anderem -e, -er, -(e)n oder -s haben, einen Umlaut bekommen oder ohne Endung bleiben. Es gibt keine einzige Regel für alle Nomen.",
+      "examples": "die Tische, die Bücher, die Lampen, die Autos",
+      "prerequisites": [
+        "genero"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "nominativo",
+      "title": "Nominativo e sujeito",
+      "category": "casos",
+      "pilot_band": "A1",
+      "competency_code": "reading",
+      "section": "cas_02",
+      "section_url": "https://coerll.utexas.edu/gg/gr/cas_02.html",
+      "objective": "Localizar o sujeito de orações simples.",
+      "rule": "Der Nominativ markiert das Subjekt. In einem Satz mit sein steht auch ein nominales Prädikativ im Nominativ.",
+      "examples": "Der Arzt wartet. Das ist ein Arzt.",
+      "prerequisites": [
+        "artigos-definidos"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "acusativo",
+      "title": "Acusativo e objeto direto",
+      "category": "casos",
+      "pilot_band": "A1",
+      "competency_code": "writing",
+      "section": "cas_03",
+      "section_url": "https://coerll.utexas.edu/gg/gr/cas_03.html",
+      "objective": "Distinguir sujeito e objeto direto com verbos comuns.",
+      "rule": "Ein direktes Objekt steht bei vielen transitiven Verben im Akkusativ. Beim maskulinen bestimmten Artikel wird der zu den, bei ein wird die Form einen.",
+      "examples": "Der Tourist sucht den Bahnhof.",
+      "prerequisites": [
+        "nominativo"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "dativo",
+      "title": "Dativo e destinatário",
+      "category": "casos",
+      "pilot_band": "A2",
+      "competency_code": "writing",
+      "section": "cas_07",
+      "section_url": "https://coerll.utexas.edu/gg/gr/cas_07.html",
+      "objective": "Identificar destinatários e reconhecer as formas do artigo no dativo.",
+      "rule": "Der Empfänger steht oft im Dativ. Beim bestimmten Artikel lauten die Formen dem (maskulin und neutral), der (feminin) und den (Plural). Dativpluralnomen bekommen häufig zusätzlich -n.",
+      "examples": "Sie gibt dem Kind einen Stift.",
+      "prerequisites": [
+        "acusativo"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "mit-dativo",
+      "title": "Uso de mit com dativo",
+      "category": "preposições",
+      "pilot_band": "A2",
+      "competency_code": "writing",
+      "section": "cas_07",
+      "section_url": "https://coerll.utexas.edu/gg/gr/cas_07.html",
+      "objective": "Indicar meio de transporte ou companhia com mit.",
+      "rule": "Mit regiert immer den Dativ, auch bei einer Fahrt oder Ortsveränderung. Zug ist maskulin: im Dativ Singular heißt der bestimmte Artikel dem. Mit den steht bei einem Plural, etwa mit den Zügen.",
+      "examples": "Ich fahre mit dem Zug. Wir sprechen mit der Lehrerin.",
+      "prerequisites": [
+        "artigos-definidos",
+        "dativo"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "preposicoes-espaciais",
+      "title": "Preposições espaciais de dupla regência",
+      "category": "preposições",
+      "pilot_band": "A2",
+      "competency_code": "reading",
+      "section": "cas_09",
+      "section_url": "https://coerll.utexas.edu/gg/gr/cas_09.html",
+      "objective": "Distinguir direção para um destino e localização.",
+      "rule": "Bei räumlichen Wechselpräpositionen wie in steht der Akkusativ bei einem Ziel (wohin), der Dativ bei einem Ort (wo). Bewegung innerhalb eines Ortes verlangt nicht automatisch Akkusativ.",
+      "examples": "Ich gehe in den Park. Ich laufe im Park.",
+      "prerequisites": [
+        "acusativo",
+        "dativo"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "pronomes-sujeito",
+      "title": "Pronomes pessoais do sujeito",
+      "category": "pronomes",
+      "pilot_band": "A1",
+      "competency_code": "speaking",
+      "section": "pro_02",
+      "section_url": "https://coerll.utexas.edu/gg/gr/pro_02.html",
+      "objective": "Usar pronomes de primeira, segunda e terceira pessoa.",
+      "rule": "Ich, du, er, sie, es, wir, ihr und sie können Subjekte sein. Die höfliche Anrede Sie schreibt man groß und verwendet mit der Verbform der dritten Person Plural.",
+      "examples": "Wo wohnen Sie? Wir wohnen hier.",
+      "prerequisites": [
+        "nominativo"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "pronomes-acusativo",
+      "title": "Pronomes pessoais no acusativo",
+      "category": "pronomes",
+      "pilot_band": "A2",
+      "competency_code": "interaction",
+      "section": "pro_03",
+      "section_url": "https://coerll.utexas.edu/gg/gr/pro_03.html",
+      "objective": "Substituir objetos diretos por pronomes.",
+      "rule": "Personalpronomen im Akkusativ sind mich, dich, ihn, sie, es, uns, euch, sie und höflich Sie. Beim Maskulinum wird er zu ihn.",
+      "examples": "Ich sehe Paul. Ich sehe ihn.",
+      "prerequisites": [
+        "pronomes-sujeito",
+        "acusativo"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "pronomes-dativo",
+      "title": "Pronomes pessoais no dativo",
+      "category": "pronomes",
+      "pilot_band": "A2",
+      "competency_code": "interaction",
+      "section": "pro_04",
+      "section_url": "https://coerll.utexas.edu/gg/gr/pro_04.html",
+      "objective": "Retomar um destinatário ou um complemento de mit.",
+      "rule": "Im Dativ stehen mir, dir, ihm, ihr, ihm, uns, euch, ihnen und höflich Ihnen. Nach mit steht also mit mir, mit dir oder mit ihnen.",
+      "examples": "Kommst du mit mir? Ich antworte ihr.",
+      "prerequisites": [
+        "pronomes-sujeito",
+        "dativo"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "possessivos",
+      "title": "Possessivos no nominativo",
+      "category": "determinantes",
+      "pilot_band": "A1",
+      "competency_code": "speaking",
+      "section": "det_04",
+      "section_url": "https://coerll.utexas.edu/gg/gr/det_04.html",
+      "objective": "Expressar posse em uma apresentação.",
+      "rule": "Possessive Artikel wie mein und dein richten ihre Endung nach dem Nomen. Im Nominativ Singular steht mein bei maskulinen oder neutralen Nomen und meine bei femininen; im Plural meine.",
+      "examples": "Mein Bruder wohnt hier. Meine Schwester studiert.",
+      "prerequisites": [
+        "artigos-indefinidos",
+        "pronomes-sujeito"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "presente-regular",
+      "title": "Presente de verbos regulares",
+      "category": "verbos",
+      "pilot_band": "A1",
+      "competency_code": "writing",
+      "section": "v_02",
+      "section_url": "https://coerll.utexas.edu/gg/gr/v_02.html",
+      "objective": "Flexionar verbos regulares em frases do cotidiano.",
+      "rule": "Im Präsens hat ein regelmäßiges Verb wie lernen typischerweise die Endungen -e, -st, -t, -en, -t, -en für ich, du, er oder sie, wir, ihr und sie.",
+      "examples": "Ich lerne Deutsch. Ihr lernt auch.",
+      "prerequisites": [
+        "pronomes-sujeito"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "sein",
+      "title": "Presente de sein",
+      "category": "verbos",
+      "pilot_band": "A1",
+      "competency_code": "speaking",
+      "section": "vi_11",
+      "section_url": "https://coerll.utexas.edu/gg/gr/vi_11.html",
+      "objective": "Identificar-se e descrever um estado com sein.",
+      "rule": "Sein ist im Präsens unregelmäßig: ich bin, du bist, er ist, wir sind, ihr seid, sie sind. Das Verb verbindet häufig das Subjekt mit einer Eigenschaft.",
+      "examples": "Ich bin müde. Wir sind bereit.",
+      "prerequisites": [
+        "pronomes-sujeito"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "haben",
+      "title": "Presente de haben",
+      "category": "verbos",
+      "pilot_band": "A1",
+      "competency_code": "speaking",
+      "section": "vi_05",
+      "section_url": "https://coerll.utexas.edu/gg/gr/vi_05.html",
+      "objective": "Expressar posse ou disponibilidade com haben.",
+      "rule": "Haben lautet im Präsens ich habe, du hast, er hat, wir haben, ihr habt und sie haben. In du hast und er hat fehlt das b des Infinitivs.",
+      "examples": "Hast du Zeit? Ich habe einen Termin.",
+      "prerequisites": [
+        "pronomes-sujeito"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "verbo-segunda-posicao",
+      "title": "Verbo finito na segunda posição",
+      "category": "ordem",
+      "pilot_band": "A1",
+      "competency_code": "writing",
+      "section": "con_06",
+      "section_url": "https://coerll.utexas.edu/gg/gr/con_06.html",
+      "objective": "Ordenar frases declarativas com sujeito ou adjunto inicial.",
+      "rule": "Im Aussagesatz steht das finite Verb an zweiter Satzgliedposition. Wenn heute zuerst steht, kann das Subjekt nach dem Verb folgen. Zweite Position bedeutet nicht zwingend zweites Wort.",
+      "examples": "Heute fährt Mara nach Bonn. Am frühen Morgen fährt sie los.",
+      "prerequisites": [
+        "presente-regular"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "perguntas",
+      "title": "Perguntas com e sem interrogativo",
+      "category": "ordem",
+      "pilot_band": "A1",
+      "competency_code": "interaction",
+      "section": "con_05",
+      "section_url": "https://coerll.utexas.edu/gg/gr/con_05.html",
+      "objective": "Perguntar por informação ou por uma resposta de sim ou não.",
+      "rule": "In einer Entscheidungsfrage steht das finite Verb am Anfang. In einer W-Frage steht zuerst das Fragewort, danach das finite Verb.",
+      "examples": "Kommst du morgen? Wann kommst du?",
+      "prerequisites": [
+        "verbo-segunda-posicao"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "negacao",
+      "title": "Negação com nicht e kein",
+      "category": "construções",
+      "pilot_band": "A1",
+      "competency_code": "interaction",
+      "section": "con_02",
+      "section_url": "https://coerll.utexas.edu/gg/gr/con_02.html",
+      "objective": "Negar um referente indefinido ou outra parte da oração.",
+      "rule": "Kein negiert häufig ein Nomen mit unbestimmtem oder fehlendem Artikel. Nicht negiert ein Satzglied oder die Aussage; seine Stellung hängt vom Geltungsbereich ab.",
+      "examples": "Ich habe kein Auto. Das Auto ist nicht teuer.",
+      "prerequisites": [
+        "artigos-indefinidos",
+        "verbo-segunda-posicao"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "verbos-separaveis",
+      "title": "Verbos de prefixo separável",
+      "category": "verbos",
+      "pilot_band": "A2",
+      "competency_code": "listening",
+      "section": "v_04",
+      "section_url": "https://coerll.utexas.edu/gg/gr/v_04.html",
+      "objective": "Reconhecer a separação do prefixo na oração principal.",
+      "rule": "Bei trennbaren Verben wie aufstehen steht in einem einfachen Hauptsatz der finite Teil an zweiter Position und der abgetrennte Teil am Satzende.",
+      "examples": "Nora steht um sieben Uhr auf.",
+      "prerequisites": [
+        "verbo-segunda-posicao"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "modais",
+      "title": "Verbos modais e infinitivo",
+      "category": "verbos",
+      "pilot_band": "A2",
+      "competency_code": "interaction",
+      "section": "vm_01",
+      "section_url": "https://coerll.utexas.edu/gg/gr/vm_01.html",
+      "objective": "Formular pedidos, capacidade e obrigação.",
+      "rule": "In einem Hauptsatz mit Modalverb ist das Modalverb finit. Der Infinitiv des Vollverbs steht gewöhnlich am Ende, ohne zu.",
+      "examples": "Kannst du morgen kommen? Ich muss heute arbeiten.",
+      "prerequisites": [
+        "verbo-segunda-posicao"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "coordenacao",
+      "title": "Coordenação com und, aber e denn",
+      "category": "ordem",
+      "pilot_band": "A2",
+      "competency_code": "writing",
+      "section": "con_03",
+      "section_url": "https://coerll.utexas.edu/gg/gr/con_03.html",
+      "objective": "Ligar orações independentes e reconhecer sua ordem.",
+      "rule": "Und, aber und denn können gleichrangige Hauptsätze verbinden. Die Wortstellung mit finitem Verb an zweiter Stelle bleibt im verbundenen Aussagesatz erhalten.",
+      "examples": "Ich bleibe hier, denn der Zug kommt spät.",
+      "prerequisites": [
+        "verbo-segunda-posicao"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "subordinacao-weil",
+      "title": "Orações causais com weil",
+      "category": "ordem",
+      "pilot_band": "A2",
+      "competency_code": "writing",
+      "section": "con_04",
+      "section_url": "https://coerll.utexas.edu/gg/gr/con_04.html",
+      "objective": "Explicar uma razão em uma frase curta.",
+      "rule": "In einem standardsprachlichen Nebensatz mit weil steht das finite Verb am Ende. Der Nebensatz wird vom Hauptsatz durch ein Komma getrennt.",
+      "examples": "Ich bleibe hier, weil der Zug spät kommt.",
+      "prerequisites": [
+        "coordenacao"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "perfeito-haben",
+      "title": "Perfekt com haben e particípio regular",
+      "category": "verbos",
+      "pilot_band": "A2",
+      "competency_code": "speaking",
+      "section": "vcp_02",
+      "section_url": "https://coerll.utexas.edu/gg/gr/vcp_02.html",
+      "objective": "Narrar uma atividade concluída no passado.",
+      "rule": "Viele Verben bilden das Perfekt mit haben und Partizip II. Bei einfachen schwachen Verben steht häufig ge- plus Stamm und -t. Das Partizip steht im Hauptsatz meist am Ende.",
+      "examples": "Ich habe gestern Deutsch gelernt.",
+      "prerequisites": [
+        "haben",
+        "presente-regular"
+      ],
+      "editorial_status": "pending_review"
+    },
+    {
+      "slug": "perfeito-sein",
+      "title": "Perfekt com sein",
+      "category": "verbos",
+      "pilot_band": "A2",
+      "competency_code": "speaking",
+      "section": "vcp_04",
+      "section_url": "https://coerll.utexas.edu/gg/gr/vcp_04.html",
+      "objective": "Relatar deslocamentos comuns com o auxiliar sein.",
+      "rule": "Viele intransitive Verben der gerichteten Bewegung oder Zustandsänderung bilden das Perfekt mit sein. Gehen hat das Partizip gegangen. Die Wahl des Hilfsverbs hängt vom konkreten Verb und Gebrauch ab.",
+      "examples": "Wir sind zu Fuß gegangen.",
+      "prerequisites": [
+        "sein",
+        "perfeito-haben"
+      ],
+      "editorial_status": "pending_review"
+    }
+  ]
+}
