@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app import auth, curriculum, flashcards, learning, progress, tutor
+from app import adaptive, auth, curriculum, flashcards, learning, progress, tutor
 from app.audit import audit
 from app.contracts import ApiError, ValidationIssue
 from app.database import get_engine
@@ -28,7 +28,7 @@ ERROR_CODES = {
 
 app = FastAPI(
     title="LinguaHub",
-    version="0.5.0",
+    version="0.6.0",
     docs_url=None,
     redoc_url=None,
     openapi_url="/api/openapi.json",
@@ -46,6 +46,7 @@ for router in (
     learning.router,
     progress.router,
     tutor.router,
+    adaptive.router,
 ):
     app.include_router(
         router,

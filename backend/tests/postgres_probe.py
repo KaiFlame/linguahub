@@ -81,7 +81,7 @@ def inspect_pool(engine: Engine, data: dict[str, Any]) -> None:
                 "WHERE n.nspname = 'app' AND c.relrowsecurity "
                 "AND c.relowner <> (SELECT oid FROM pg_roles WHERE rolname = current_user)"
             ).scalar_one()
-            == 9
+            == 13
         )
 
     with engine.begin() as connection:

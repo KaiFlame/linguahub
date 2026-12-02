@@ -40,6 +40,12 @@ DUE_CARDS = """
            card_type, origin, created_at, next_review_at, interval_days
     FROM app.flashcards WHERE owner_id = :owner_id AND language_code = :language_code
       AND next_review_at <= statement_timestamp()
+      AND (CAST(:topic_id AS uuid) IS NULL OR EXISTS (
+        SELECT FROM app.error_topics et WHERE
+          (et.owner_id, et.language_code, et.error_id) =
+          (flashcards.owner_id, flashcards.language_code, flashcards.error_id)
+          AND et.topic_id = :topic_id
+      ))
     ORDER BY next_review_at, id LIMIT :limit OFFSET :offset
 """
 
@@ -165,11 +171,14 @@ def report_window(start_at: datetime | None, end_at: datetime | None) -> tuple[d
 def review_queue(
     student: Student,
     language_code: Annotated[LanguageCode, Query()],
+    topic_id: UUID | None = None,
     limit: PageLimit = 50,
     offset: PageOffset = 0,
 ) -> list[dict[str, Any]]:
     require_enrollment(student, language_code)
-    return student.many(DUE_CARDS, language_code=language_code, limit=limit, offset=offset)
+    return student.many(
+        DUE_CARDS, language_code=language_code, topic_id=topic_id, limit=limit, offset=offset
+    )
 
 
 @router.get("/reviews", response_model=list[Review])

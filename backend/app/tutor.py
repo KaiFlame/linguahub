@@ -46,7 +46,11 @@ class TutorBodyLimit:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["path"] != "/api/tutor" or scope["method"] != "POST":
+        if (
+            scope["type"] != "http"
+            or scope["path"] not in {"/api/tutor", "/api/adaptive/actions"}
+            or scope["method"] != "POST"
+        ):
             await self.app(scope, receive, send)
             return
         body = bytearray()
