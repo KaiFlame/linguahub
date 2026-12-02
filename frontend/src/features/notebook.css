@@ -1,0 +1,329 @@
+.notebook-view [role="tabpanel"][hidden] {
+  display: none;
+}
+
+.notebook-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+}
+
+.notebook-header p,
+.notebook-recurring p,
+.notebook-topic-editor p,
+.notebook-error-detail h3,
+.notebook-error-detail p {
+  margin: 0;
+}
+
+.notebook-header h1 {
+  margin: 0 0 0.375rem;
+}
+
+.notebook-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.notebook-filters .field {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.notebook-filters .notebook-filter-wide {
+  flex: 3 1 18rem;
+}
+
+.notebook-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.notebook-filter-button {
+  flex: 0 0 auto;
+}
+
+.notebook-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.notebook-note {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.notebook-note h2,
+.notebook-note-detail h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notebook-note h2 {
+  font-size: 1.15rem;
+}
+
+.notebook-note-preview {
+  display: -webkit-box;
+  margin: 0 0 auto;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.notebook-note .button {
+  margin-top: 0.5rem;
+}
+
+.notebook-record-meta {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.notebook-record-meta svg,
+.notebook-record-meta > span:first-of-type {
+  color: var(--wine);
+}
+
+.notebook-record-meta > time {
+  margin-inline-start: auto;
+}
+
+.notebook-error-row {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.notebook-error-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.notebook-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.notebook-comparison > div {
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.65rem;
+}
+
+.notebook-comparison dt {
+  margin-bottom: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.notebook-comparison dd {
+  margin: 0;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.notebook-incorrect {
+  color: var(--wine);
+  background: var(--rose);
+}
+
+.notebook-correction {
+  color: var(--text);
+  background: var(--cream);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
+.notebook-context-preview {
+  display: -webkit-box;
+  margin: 0.6rem 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notebook-recurring {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+
+.notebook-recurring h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+
+.notebook-recurring ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook-recurring li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.notebook-recurring li strong {
+  font-size: 0.84rem;
+  color: var(--wine);
+}
+
+.notebook-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.notebook-pagination span {
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.notebook-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.notebook-inline-form {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.notebook-inline-form .field {
+  min-width: 0;
+  flex: 1 1 11rem;
+}
+
+.notebook-prewrap {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notebook-error-detail h3 {
+  margin-bottom: 0.35rem;
+  font-size: 1.04rem;
+}
+
+.notebook-delete-link {
+  color: var(--wine);
+}
+
+.notebook-feedback {
+  padding: 0.7rem 0.9rem;
+  color: var(--wine);
+  background: var(--rose);
+  border-radius: 0.65rem;
+}
+
+.notebook-topic-editor {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.notebook-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook-topics li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-inline: 0.65rem 0.2rem;
+  border-radius: 0.75rem;
+  color: var(--wine);
+  background: var(--rose);
+  overflow-wrap: anywhere;
+}
+
+.notebook-topic-remove {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.625rem;
+  height: 2.625rem;
+  padding: 0;
+  place-items: center;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.notebook-topic-remove:hover {
+  background: var(--line);
+}
+
+.notebook-topic-remove:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+@media (max-width: 620px) {
+  .notebook-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .notebook-notes,
+  .notebook-recurring,
+  .notebook-error-line,
+  .notebook-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notebook-error-line > .button {
+    justify-self: start;
+  }
+
+  .notebook-inline-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notebook-inline-form > .button {
+    justify-self: start;
+  }
+
+  .notebook-record-meta > time {
+    margin-inline-start: 0;
+  }
+}
