@@ -4,6 +4,13 @@ A Etapa 04 adota a paleta Rose Quartz Evening como identidade institucional do L
 
 A assinatura do produto é **LinguaHub — Seu aprendizado, conectado.** A marca combina o nome com o contorno de um livro aberto. A ilustração vetorial original de destaque reúne livro, balão de fala e formas fluidas. As cores quentes concentram-se nessa área, nos estados ativos e nas ações principais. Creme, branco e espaços em branco dão continuidade às páginas de estudo.
 
+A Etapa 04.1 reserva o bordô para a saudação, a marca e o estado ativo. Uma
+superfície verde dá destaque à fila de revisão. Em seguida, vêm as ações
+rápidas, os indicadores, o gráfico, a atividade recente e os sinais de
+dificuldade. A área de texto do destaque tem espaço próprio. Em telas
+estreitas, a ilustração ocupa somente o canto superior e o objetivo usa a
+largura disponível abaixo dela. [Evidências da Etapa 04.1](../evidence/etapa-04-1.md).
+
 ## Tokens de cor
 
 | Token CSS | Cor | Uso |
@@ -21,6 +28,23 @@ Os pares institucionais calculados pela luminância relativa sRGB são texto sob
 
 A configuração em `frontend/src/types/languages.ts` concentra as cores, a saudação e o código de localidade dos idiomas. Bandeira ou faixa cromática acompanha o nome textual do idioma. O tema geral continua em creme e bordô. A disponibilidade de inscrição vem do catálogo da API. Os acentos definidos para outros idiomas mantêm a identidade preparada para a expansão do catálogo.
 
+## Acentos complementares
+
+`data-tone` seleciona as variáveis de superfície, texto e contorno no contexto
+do módulo. Preserve o texto ou o ícone acompanhado de rótulo ao reutilizar
+essas cores.
+
+| Contexto | Superfície | Texto | Contraste sRGB |
+| --- | --- | --- | --- |
+| Flashcards (`cards`) | `#F1EDF9` | `#52406E` | 7,86:1 |
+| Revisão (`review`) | `#E8F3EA` | `#315A42` | 6,90:1 |
+| Atividade de estudo (`study`) | `#EAF2FA` | `#2D516D` | 7,40:1 |
+| Dificuldades (`difficulty`) | `#FAEEE5` | `#77472F` | 6,76:1 |
+
+Azul de marcação `#567E9C` é aplicado às barras, com contraste de 4,32:1
+sobre branco. Os valores usam texto azul escuro. A cor institucional continua
+nas ações principais e no foco. [WCAG 2.2, contraste mínimo](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
+
 ## Componentes e estados
 
 - A pilha tipográfica usa fontes de sistema, com hierarquia de títulos, texto corrente e metadados. Tamanhos usam `rem` ou escalas fluidas. A interface funciona sem buscar fontes na rede.
@@ -30,5 +54,9 @@ A configuração em `frontend/src/types/languages.ts` concentra as cores, a saud
 - `Dialog` usa o elemento nativo `dialog`, título acessível e fechamento por Escape. Exclusões mostram a ação a confirmar. O caderno usa abas semânticas e alternância por teclado.
 - `Loading`, `EmptyState` e `ErrorNotice` dão tratamento comum aos estados de consulta. Mensagens de sucesso e erros de estudo trazem texto. Gráficos complementam os valores da API com rótulos e unidades.
 - Use foco visível, suporte a zoom, áreas interativas confortáveis e a preferência `prefers-reduced-motion` ao estender os estilos. Em tela estreita, os painéis se reorganizam verticalmente e a ação continua próxima do conteúdo.
+- As barras de atividade são botões com data, quantidade em minutos e seleção disponível para tecnologias assistivas. Mouse, toque e teclado alteram a leitura diária. O gráfico mostra os sete dias locais mais recentes. Os três indicadores distinguem o total de cartões do idioma e os registros em 30 dias.
+- Em telas estreitas, o espaço de rolagem reserva lugar para a navegação inferior e as áreas seguras do dispositivo. Formulários têm controles com pelo menos 44 px de altura. Os diálogos preservam rolagem interna e retornam o foco ao acionador quando ele ainda existe. [Refluxo](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) · [Tamanho mínimo de alvo](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
 
-A entrada de referência desta tarefa contém um PNG do esboço, além da especificação textual da paleta. Não foi localizada uma segunda imagem de referência de formas orgânicas. As curvas foram interpretadas a partir do esboço disponível e da descrição da tarefa.
+As referências visuais disponíveis são o PNG do esboço da Etapa 04, a
+especificação textual da paleta e o HTML conceitual. A imagem independente de
+formas orgânicas seguiu indisponível na Etapa 04.1.

@@ -4,6 +4,10 @@ O LinguaHub é um projeto de Engenharia da Computação da FACAMP para a discipl
 
 A **Etapa 04** entrega o espaço de estudos em React. A interface conecta Visão geral, Meus idiomas, Caderno e dificuldades, Flashcards e Progresso à API FastAPI e ao PostgreSQL. O alemão é o idioma piloto, com tópicos ilustrativos e nível de referência em aberto. A paleta Rose Quartz Evening orienta a identidade desta versão. [Arquitetura e identidade](docs/architecture/ambiente.md) · [Evidências da Etapa 04](docs/evidence/etapa-04.md).
 
+A **Etapa 04.1** coloca a fila de revisão e as ações rápidas no início da
+Visão geral, distingue os recortes de atividade e refina o uso por teclado e
+em telas estreitas. [Identidade visual](docs/architecture/identidade-visual.md) · [Comparação e evidências](docs/evidence/etapa-04-1.md).
+
 ## Arquitetura e ferramentas
 
 | Serviço | Escolha | Função |
@@ -32,6 +36,9 @@ O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engi
    git clone --branch feat/etapa-04-frontend https://github.com/KaiFlame/linguahub.git
    cd linguahub
    ```
+
+   Para reproduzir o refinamento em uma cópia que já contém a Etapa 04.1,
+   use a branch `refactor/etapa-04-1-ux-ui` antes de iniciar os serviços.
 
 2. Inicie o Docker e confira `docker info` e `docker compose version`. Gere o arquivo local de ambiente.
 
@@ -114,12 +121,16 @@ script usa o Chromium instalado pelo Playwright ou o executável indicado em
 
 ```bash
 python scripts/verify_frontend.py
+python scripts/verify_frontend.py --browser webkit
 ```
 
-O teste sobe um projeto Compose descartável com portas dinâmicas, aplica as
-migrações, cadastra contas fictícias e grava capturas em
-`docs/evidence/local/etapa-04/`. Use `--screenshots <pasta>` para trocar o destino.
-O volume de demonstração é removido ao final. [Roteiro e resultados](docs/evidence/etapa-04.md).
+Para a segunda execução, instale o binário WebKit com `playwright install
+webkit` pela CLI do módulo disponível. O teste sobe um projeto Compose
+descartável com portas dinâmicas, aplica as migrações, cadastra contas fictícias
+e grava capturas em `docs/evidence/local/etapa-04-1/<navegador>/`. Use
+`--screenshots <pasta>` para trocar o destino. O volume de teste, com o idioma
+extra usado para verificar a troca de contexto, é removido ao final.
+[Roteiro e resultados](docs/evidence/etapa-04-1.md).
 
 Para rodar as verificações nativas do backend, instale **uv 0.13.10** e use Python **3.11**. A partir da raiz:
 
