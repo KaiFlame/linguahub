@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
-import { Dialog, EmptyState, ErrorNotice, Loading } from "../components/ui";
+import { Dialog, ErrorNotice, Loading } from "../components/ui";
 import type { Api } from "../services/api";
 import type { CardDraft } from "../types/api";
-import { SourceDetails } from "./GrammarLibrary";
-import type { LinguisticSource } from "./GrammarLibrary";
+import TutorResponse, { tutorMaterial } from "./TutorResponse";
+import type { TutorAnswer } from "./TutorResponse";
 import { NoteForm } from "./notebook/Notes";
 import { useNotebookWrite } from "./notebook/shared";
 
@@ -13,22 +13,6 @@ export interface TutorIntent {
   topicId?: string;
   errorId?: string;
   noteId?: string;
-}
-
-interface TutorAnswer {
-  status: "answered" | "insufficient_evidence";
-  explanation: string;
-  example: string;
-  review_suggestion: string;
-  context_used: boolean;
-  citations: {
-    chunk_id: string;
-    topic: string;
-    url: string;
-    quote: string;
-    version: string;
-    source: LinguisticSource;
-  }[];
 }
 
 export default function Tutor({
@@ -55,12 +39,7 @@ export default function Tutor({
   const [draftQuestion, setDraftQuestion] = useState("");
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const answerHeading = useRef<HTMLHeadingElement>(null);
   const write = useNotebookWrite();
-
-  useEffect(() => {
-    if (result?.status === "answered") answerHeading.current?.focus();
-  }, [result]);
 
   function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,13 +69,7 @@ export default function Tutor({
     );
   }
 
-  const sources =
-    result?.citations
-      .map((item) => `${item.source.title} · ${item.topic} · ${item.url}`)
-      .join("\n") ?? "";
-  const explanation = result
-    ? [result.explanation, result.example].filter(Boolean).join("\n\n")
-    : "";
+  const { explanation, sources } = tutorMaterial(result);
   return (
     <Dialog title="Tutor contextual" onClose={onClose}>
       <div className="stack">
@@ -178,68 +151,36 @@ export default function Tutor({
               <Loading label="Consultando fontes e gerando a explicação local…" />
             )}
             <ErrorNotice error={write.error} />
-            {result?.status === "insufficient_evidence" && (
-              <EmptyState
-                title="Evidência insuficiente"
-                detail="As fontes do currículo não sustentam uma explicação para esta pergunta."
-              />
-            )}
-            {result?.status === "answered" && (
-              <section className="panel stack" aria-label="Explicação do tutor">
-                <h3 ref={answerHeading} tabIndex={-1}>
-                  Explicação
-                </h3>
-                <p>{result.explanation}</p>
-                {result.example && (
-                  <p>
-                    <strong>Exemplo</strong> {result.example}
-                  </p>
-                )}
-                {result.review_suggestion && (
-                  <p>
-                    <strong>Para revisar</strong> {result.review_suggestion}
-                  </p>
-                )}
-                {result.context_used && (
-                  <p className="muted">Contexto de estudo considerado.</p>
-                )}
-                <h3>Fontes recuperadas</h3>
-                {result.citations.map((item) => (
-                  <div className="stack" key={`${item.chunk_id}:${item.quote}`}>
-                    <p lang="de">“{item.quote}”</p>
-                    <SourceDetails source={item.source} url={item.url} />
-                  </div>
-                ))}
-                {saved && (
-                  <p className="notice notice-success" role="status">
-                    Anotação salva.
-                  </p>
-                )}
-                <div className="actions">
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    disabled={saved}
-                    onClick={() => setEditing(true)}
-                  >
-                    Preparar anotação
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() =>
-                      onCard({
-                        front: draftQuestion.slice(0, 1000),
-                        back: explanation.slice(0, 1000),
-                        context: sources.slice(0, 2000),
-                      })
-                    }
-                  >
-                    Preparar flashcard
-                  </button>
-                </div>
-              </section>
-            )}
+            <TutorResponse answer={result}>
+              {saved && (
+                <p className="notice notice-success" role="status">
+                  Anotação salva.
+                </p>
+              )}
+              <div className="actions">
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={saved}
+                  onClick={() => setEditing(true)}
+                >
+                  Preparar anotação
+                </button>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() =>
+                    onCard({
+                      front: draftQuestion.slice(0, 1000),
+                      back: explanation.slice(0, 1000),
+                      context: sources.slice(0, 2000),
+                    })
+                  }
+                >
+                  Preparar flashcard
+                </button>
+              </div>
+            </TutorResponse>
           </>
         )}
       </div>

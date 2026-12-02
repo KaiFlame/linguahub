@@ -12,17 +12,19 @@ import type { NotebookProps } from "./shared";
 export function ErrorForm({
   api,
   languageCode,
+  draft,
   onCancel,
   onSaved,
 }: Pick<NotebookProps, "api" | "languageCode"> & {
+  draft?: Pick<LearningError, "context" | "incorrect_answer" | "source">;
   onCancel: () => void;
   onSaved: (id: string) => void;
 }) {
   const [form, setForm] = useState({
-    context: "",
-    incorrect_answer: "",
+    context: draft?.context ?? "",
+    incorrect_answer: draft?.incorrect_answer ?? "",
     correction: "",
-    source: "",
+    source: draft?.source ?? "",
     classification: "grammar" as Classification,
     occurred_at: "",
   });

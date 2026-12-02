@@ -19,19 +19,22 @@ export default function Notebook({
   api,
   languageCode,
   initialAction,
+  initialErrorId,
   tutorNoteRevision,
   onCreateCard,
   onAskTutor,
 }: NotebookProps) {
   const [tab, setTab] = useState<Tab>(
-    initialAction === "error" ? "errors" : "notes",
+    initialErrorId || initialAction === "error" ? "errors" : "notes",
   );
   const [dialog, setDialog] = useState<NotebookDialog | null>(
-    initialAction === "note"
-      ? { kind: "new-note" }
-      : initialAction === "error"
-        ? { kind: "new-error" }
-        : null,
+    initialErrorId
+      ? { kind: "error", id: initialErrorId }
+      : initialAction === "note"
+        ? { kind: "new-note" }
+        : initialAction === "error"
+          ? { kind: "new-error" }
+          : null,
   );
   const [revision, setRevision] = useState(0);
   const [feedback, setFeedback] = useState("");

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Brand } from "./components/Brand";
 import { ErrorNotice, Loading } from "./components/ui";
 import Auth from "./features/Auth";
+import Companion from "./features/Companion";
 import Dashboard from "./features/Dashboard";
 import Flashcards from "./features/Flashcards";
 import GrammarLibrary from "./features/GrammarLibrary";
@@ -37,6 +38,7 @@ interface Location {
   visit: number;
   noteAction?: "note" | "error";
   cardIntent?: CardIntent;
+  errorId?: string;
 }
 
 function StudySpace({ api, onLogout }: { api: Api; onLogout: () => void }) {
@@ -101,6 +103,7 @@ function StudyRoutes({
     | { kind: "library"; topic?: string }
     | { kind: "tutor"; intent: TutorIntent }
     | { kind: "adaptive"; view: AdaptiveView; topic?: string }
+    | { kind: "companion" }
   >();
   const [tutorNoteRevision, setTutorNoteRevision] = useState(0);
   const [adaptiveRevision, setAdaptiveRevision] = useState(0);
@@ -112,7 +115,12 @@ function StudyRoutes({
     page: Page,
     action: Omit<Partial<Location>, "page" | "visit"> = {},
   ) {
-    if (mainPage.current === page && !action.noteAction && !action.cardIntent)
+    if (
+      mainPage.current === page &&
+      !action.noteAction &&
+      !action.cardIntent &&
+      !action.errorId
+    )
       return;
     mainPage.current = page;
     setOverlay(undefined);
@@ -192,6 +200,7 @@ function StudyRoutes({
       onSelect={selectLanguage}
       onLogout={onLogout}
       onLearningProfile={() => openAdaptive("profile")}
+      onCompanion={() => setOverlay({ kind: "companion" })}
     >
       {location.page === "overview" && (
         <Dashboard
@@ -231,6 +240,7 @@ function StudyRoutes({
           api={api}
           languageCode={active.language_code}
           initialAction={location.noteAction}
+          initialErrorId={location.errorId}
           tutorNoteRevision={tutorNoteRevision}
           onCreateCard={createCard}
           onAskTutor={(intent) => setOverlay({ kind: "tutor", intent })}
@@ -267,6 +277,23 @@ function StudyRoutes({
           onCard={(draft) =>
             navigate("flashcards", { cardIntent: { mode: "create", draft } })
           }
+        />
+      )}
+      {overlay?.kind === "companion" && (
+        <Companion
+          api={api}
+          enrollments={enrollments}
+          activeLanguage={active.language_code}
+          onClose={() => setOverlay(undefined)}
+          onNoteSaved={() => setTutorNoteRevision((revision) => revision + 1)}
+          onCard={(language, draft) => {
+            setLanguageCode(language);
+            navigate("flashcards", { cardIntent: { mode: "create", draft } });
+          }}
+          onErrorSaved={(language, errorId) => {
+            setLanguageCode(language);
+            navigate("notebook", { errorId });
+          }}
         />
       )}
       {overlay?.kind === "adaptive" && (

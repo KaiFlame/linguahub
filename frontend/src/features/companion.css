@@ -1,0 +1,14 @@
+.companion {
+  overflow-wrap: anywhere;
+}
+
+.companion-details > summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--wine);
+  cursor: pointer;
+}
+
+.companion-details[open] > summary {
+  margin-block-end: 0.45rem;
+}

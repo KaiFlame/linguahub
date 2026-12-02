@@ -6,6 +6,7 @@ import {
   Layers3,
   LayoutGrid,
   LogOut,
+  MessageSquareText,
   NotebookPen,
   UserRound,
 } from "lucide-react";
@@ -46,6 +47,7 @@ export default function StudyLayout({
   onSelect,
   onLogout,
   onLearningProfile,
+  onCompanion,
   children,
 }: {
   page: Page;
@@ -56,6 +58,7 @@ export default function StudyLayout({
   onSelect: (code: string) => void;
   onLogout: () => void;
   onLearningProfile: () => void;
+  onCompanion: () => void;
   children: ReactNode;
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -84,6 +87,17 @@ export default function StudyLayout({
               <span className="nav-compact">{short}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className="nav-button"
+            aria-label="Companion"
+            aria-haspopup="dialog"
+            onClick={onCompanion}
+          >
+            <MessageSquareText aria-hidden="true" size={20} />
+            <span className="nav-full">Companion</span>
+            <span className="nav-compact">Consulta</span>
+          </button>
         </nav>
         <div className="sidebar-signature">
           <BookOpen aria-hidden="true" size={19} />

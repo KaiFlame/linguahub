@@ -20,6 +20,11 @@ aprendizagem**. O currículo piloto deve estar importado. O modelo local é
 opcional para explicações e sugestão de classificação.
 [Algoritmos, reprodução e evidências](docs/evidence/etapa-06.md).
 
+A **Etapa 07** oferece o **Companion** na navegação do espaço de estudos.
+Cole ou digite um trecho, consulte o tutor local ou prepare uma anotação,
+um cartão ou uma dificuldade para confirmar. A navegação móvel mostra o
+mesmo atalho como **Consulta**. [Roteiro e evidências](docs/evidence/etapa-07.md).
+
 ## Arquitetura e ferramentas
 
 | Serviço | Escolha | Função |
