@@ -31,6 +31,13 @@ o original com a versão sugerida e confira as fontes antes de confirmar
 uma anotação, um cartão ou uma dificuldade.
 [Uso e evidências da revisão textual](docs/evidence/etapa-08.md).
 
+A **Etapa 09** consolida a entrega acadêmica e a auditoria integrada. O
+MVP foi exercitado com PostgreSQL, duas contas fictícias e inferência
+real no Ollama. A demonstração também funciona em modo convencional.
+[Relatório geral](docs/RELATORIO_FINAL_LINGUAHUB.md) ·
+[Roteiro de apresentação](docs/ROTEIRO_DEMONSTRACAO.md) ·
+[Testes finais e limitações](docs/evidence/etapa-09.md).
+
 ## Arquitetura e ferramentas
 
 | Serviço | Escolha | Função |
@@ -53,15 +60,17 @@ O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engi
 
 ## Primeira execução
 
-1. Clone o [repositório privado](https://github.com/KaiFlame/linguahub) com uma conta autorizada.
+1. Use o checkout entregue da branch local `codex/etapa-09-final`.
 
    ```bash
-   git clone --branch feat/etapa-04-frontend https://github.com/KaiFlame/linguahub.git
-   cd linguahub
+   git switch codex/etapa-09-final
+   git log -1 --oneline
    ```
 
-   Para reproduzir o refinamento em uma cópia que já contém a Etapa 04.1,
-   use a branch `refactor/etapa-04-1-ux-ui` antes de iniciar os serviços.
+   A origem histórica é o [repositório privado](https://github.com/KaiFlame/linguahub).
+   Para clonar em outra máquina, confirme primeiro que a branch de entrega
+   está disponível no remoto para sua conta. A branch padrão pode não
+   conter o MVP final.
 
 2. Inicie o Docker e confira `docker info` e `docker compose version`. Gere o arquivo local de ambiente.
 
@@ -124,6 +133,10 @@ conclua o onboarding com nível autodeclarado e objetivo.
 O Bearer fica somente em memória. Recarregar a página, encerrar a sessão ou
 atingir sua validade volta ao login. Após entrar novamente, a aplicação consulta
 os dados persistidos. [Contrato HTTP](docs/architecture/api.md).
+
+Para preparar um volume de demonstração isolado, importar currículo e
+corpus e ativar opcionalmente o Ollama, siga o
+[roteiro de apresentação](docs/ROTEIRO_DEMONSTRACAO.md).
 
 ## Verificações
 

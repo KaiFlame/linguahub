@@ -3,9 +3,10 @@
 A matriz segue os slides 80–81 do material do Prof. Me. Nivaldo T. Marcusso.
 Os slides 76–79 orientam checklist e evidências. Os resultados datados constam nos
 relatórios da [Etapa 01](../evidence/etapa-01.md), [Etapa 02](../evidence/etapa-02.md),
-[Etapa 03](../evidence/etapa-03.md) e [Etapa 04](../evidence/etapa-04.md).
+[Etapa 03](../evidence/etapa-03.md), [Etapa 04](../evidence/etapa-04.md) e na
+[auditoria final](../evidence/etapa-09.md).
 
-| Nº | Tópico | Controle desta etapa | Pendência, proposta ou aplicação futura |
+| Nº | Tópico | Controle na entrega final | Pendência, proposta ou aplicação futura |
 | --- | --- | --- | --- |
 | 01 | Security-by-Design | Rede privada, papéis separados, autenticação revogável, escopo por sessão e integridade relacional implementados. | Revisão de ameaça a cada módulo e antes de disponibilizar acesso remoto. |
 | 02 | Classificação dos dados | Catálogo compartilhado, configuração interna, registros pessoais confidenciais e credenciais/digests restritos no [dicionário](../architecture/modelo-dados.md). | Definir retenção, matriz operacional de acesso e classificação de mídias. |
@@ -22,9 +23,9 @@ relatórios da [Etapa 01](../evidence/etapa-01.md), [Etapa 02](../evidence/etapa
 | 13 | Cloud | Fora do escopo desta etapa. | Se adotada, o grupo responde por IAM, configuração, dados, aplicação e monitoramento. |
 | 14 | Criptografia em repouso | Pendente. Volumes e dumps seguem o armazenamento local. | Definir criptografia, custódia e recuperação de chaves antes de dados reais. |
 | 15 | Logging | Eventos JSON de identidade, negação, revisão, exclusão e conflitos relacionais têm request-id. Erros HTTP usam códigos estáveis e omitem valores de entrada. A interface exibe o identificador da requisição recebido em erros para diagnóstico. | Retenção, encaminhamento, alertas e auditoria administrativa. |
-| 16 | DevSecOps | Ruff, tipos, Bandit, Gitleaks, auditorias de dependências, testes e workflow com integração real preparados. | Workflow ativo e YAML validado localmente. Evidência de runner hospedado e revisão de branch continuam pendentes. |
-| 17 | Backup e restore | Dump lógico e restauração em projeto isolado. Roles recriadas no bootstrap, histórico, vínculos, RLS, chaves de criação e API conferidos. | Cópia externa protegida e exercício periódico. Invalidar sessões antigas antes de liberar recuperação com dados reais. |
-| 18 | RTO e RPO | A recuperação da fixture foi cronometrada. | RTO/RPO de 24 h são propostas acadêmicas, dependentes de backups diários e ensaio representativo. |
+| 16 | DevSecOps | Ruff, mypy, pytest, Bandit, ESLint, Prettier, build, Gitleaks e auditorias Python/npm passaram localmente na Etapa 09. Há workflow versionado. | Execução em runner hospedado e revisão da branch ainda sem evidência. |
+| 17 | Backup e restore | Dump lógico em ambiente fictício. Roles recriadas no bootstrap. API, integridade e RLS verificadas no destino. Ensaios adicionais conferiram memória, tentativas e igualdade do snapshot de corpus e vetores. | Cópia externa protegida e exercício periódico. Invalidar sessões antigas antes de liberar recuperação com dados reais. |
+| 18 | RTO e RPO | Na Etapa 09 foram medidos 15,21 s até API e RLS, 16,64 s até conferência da fixture adaptativa e 6,58 s até comparação do acervo semântico. | RTO e RPO de 24 h são propostas acadêmicas, dependentes de backups diários e ensaio representativo. |
 | 19 | LGPD | Desenvolvimento e testes usam contas fictícias. Logs minimizam dados. | Formalizar finalidade, base legal, retenção e direitos. Exclusão de conta e exportação de dados ainda precisam de fluxo apropriado. |
 | 20 | Risco residual | Comprometimento da aplicação/host, vazamento de token ou dump e indisponibilidade de backup seguem possíveis. | Proteger segredos e chaves, monitorar, revisar reativação de sessões após recuperação e validar operação antes de dados reais. |
 
@@ -79,3 +80,22 @@ relatórios da [Etapa 01](../evidence/etapa-01.md), [Etapa 02](../evidence/etapa
   validação estrutural. A revisão humana continua necessária.
 
 [Evidências da Etapa 06](../evidence/etapa-06.md).
+
+## Companion, escrita e auditoria final
+
+- **Questões 07, 09, 10 e 19.** A colagem é iniciada pelo estudante.
+  Explicações e revisão usam o contexto autorizado. A gravação depende de
+  confirmação e reutiliza a chave em reenvios. O atalho externo do Companion
+  depende de ação explícita, sem token ou histórico pessoal. A Etapa 09
+  verificou negativa de acesso à segunda conta e troca de sessão no navegador.
+- **Questões 03, 08, 11 e 20.** A revisão de escrita limita a entrada a 480
+  caracteres. As suítes descartaram o trecho de controle inserido no corpus e
+  rejeitaram a instrução de controle na escrita. Os casos não exaurem as
+  variações possíveis. Em HTTP 503, operações convencionais ficaram
+  disponíveis. A entrega permanece local, com HTTP no loopback.
+- **Questão 19.** O tratamento de dados reais exige confirmação de finalidade,
+  base legal, retenção e processos de atendimento aos titulares. O ensaio com
+  contas fictícias documenta controles técnicos locais.
+
+[Companion](../evidence/etapa-07.md) · [Escrita](../evidence/etapa-08.md) ·
+[Auditoria final](../evidence/etapa-09.md).
