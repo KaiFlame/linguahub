@@ -1,0 +1,14 @@
+[
+  {"question":"Por que se escreve Ich fahre mit dem Zug e não mit den Zug?", "expected":"mit-dativo", "answer":"Mit rege dativo; Zug é masculino singular e o artigo é dem.", "section":"cas_07"},
+  {"question":"Welche Endungen oder Umlaut können den Plural eines Nomens bilden?", "expected":"plural", "answer":"Há vários padrões, incluindo terminações, mudança de vogal ou ausência de sufixo.", "section":"no_03"},
+  {"question":"Qual é o artigo do objeto direto masculino em Der Tourist sucht den Bahnhof?", "expected":"acusativo", "answer":"Den marca o acusativo masculino singular do objeto direto.", "section":"cas_03"},
+  {"question":"Wann benutzt man in den Park und wann im Park?", "expected":"preposicoes-espaciais", "answer":"Acusativo indica o destino; dativo indica localização ou movimento dentro do local.", "section":"cas_09"},
+  {"question":"Como conjugo o verbo aprender lernen no presente com ich e ihr?", "expected":"presente-regular", "answer":"Ich lerne e ihr lernt.", "section":"v_02"},
+  {"question":"Como se pergunta Wann kommst du? Qual é a posição do verbo nas perguntas?", "expected":"perguntas", "answer":"Após o interrogativo nas perguntas com W; primeiro nas perguntas de sim ou não.", "section":"con_05"},
+  {"question":"Kannst du mit mir kommen? Warum mir statt mich?", "expected":"pronomes-dativo", "answer":"Mir é o dativo de ich e é exigido por mit.", "section":"pro_04"},
+  {"question":"Como negar a existência de um carro com kein em Ich habe kein Auto?", "expected":"negacao", "answer":"Kein nega um substantivo indefinido, como Auto.", "section":"con_02"},
+  {"question":"Warum steht in Ich bleibe hier, weil der Zug spät kommt das Verb am Ende?", "expected":"subordinacao-weil", "answer":"A oração subordinada introduzida por weil leva o verbo finito ao final.", "section":"con_04"},
+  {"question":"Qual o auxiliar do Perfekt para gehen na frase Wir sind zu Fuß gegangen?", "expected":"perfeito-sein", "answer":"Com gehen no sentido de deslocamento, a frase usa sein e o particípio gegangen.", "section":"vcp_04"},
+  {"question":"Qual é a temperatura média do interior de Netuno?", "expected":null, "answer":"As fontes curriculares não cobrem o tema.", "section":null},
+  {"question":"Como o código tributário do Brasil calcula o imposto sobre heranças?", "expected":null, "answer":"As fontes curriculares não cobrem o tema.", "section":null}
+]

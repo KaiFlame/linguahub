@@ -17,9 +17,12 @@ PG_LOGIN = '-h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-password'
 class Compose:
     project: str | None = None
     env_file: Path | None = None
+    files: tuple[Path, ...] = ()
 
     def command(self, *args: str) -> list[str]:
         command = ["docker", "compose", "--project-directory", str(ROOT)]
+        for file in self.files:
+            command.extend(("--file", str(file)))
         if self.env_file is not None:
             command.extend(("--env-file", str(self.env_file)))
         if self.project is not None:

@@ -1,0 +1,31 @@
+services:
+  backend:
+    environment:
+      RAG_OLLAMA_URL: http://ollama:11434
+    networks: [web, storage, inference]
+  migrate:
+    environment:
+      RAG_OLLAMA_URL: http://ollama:11434
+    networks: [storage, inference]
+  ollama:
+    image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_QUEUE: "4"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    volumes:
+      - rag_models:/root/.ollama
+    networks: [inference]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 16
+networks:
+  inference:
+    internal: true
+volumes:
+  rag_models:
+    external: true
+    name: linguahub-rag-models
