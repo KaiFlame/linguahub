@@ -1,0 +1,51 @@
+.adaptive-panel [aria-pressed="true"] {
+  background: var(--rose);
+  border-color: var(--wine);
+}
+
+.adaptive-panel :is(p, summary, li) {
+  overflow-wrap: anywhere;
+}
+
+.adaptive-panel .adaptive-topic summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+
+.adaptive-topic[open] > summary,
+.adaptive-panel details[open] > summary {
+  margin-block-end: 0.75rem;
+}
+
+.adaptive-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 0;
+  padding-inline-start: 1.3rem;
+}
+
+.adaptive-sentence {
+  background: var(--cream);
+  font-size: 1.17rem;
+  font-weight: 700;
+}
+
+.adaptive-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
+
+.adaptive-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--outline);
+  border-radius: 0.6rem;
+}

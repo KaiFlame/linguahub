@@ -10,11 +10,13 @@ import Notebook from "./features/Notebook";
 import Progress from "./features/Progress";
 import Tutor from "./features/Tutor";
 import type { TutorIntent } from "./features/Tutor";
+import AdaptivePanel from "./features/adaptive/AdaptivePanel";
 import { useResource } from "./hooks/useResource";
 import StudyLayout from "./layouts/StudyLayout";
 import type { Page } from "./layouts/StudyLayout";
 import { ApiError, collect, createApi } from "./services/api";
 import type { Api } from "./services/api";
+import type { AdaptiveView } from "./types/adaptive";
 import type {
   CardIntent,
   CardSource,
@@ -96,9 +98,12 @@ function StudyRoutes({
   });
   const mainPage = useRef(location.page);
   const [overlay, setOverlay] = useState<
-    { kind: "library"; topic?: string } | { kind: "tutor"; intent: TutorIntent }
+    | { kind: "library"; topic?: string }
+    | { kind: "tutor"; intent: TutorIntent }
+    | { kind: "adaptive"; view: AdaptiveView; topic?: string }
   >();
   const [tutorNoteRevision, setTutorNoteRevision] = useState(0);
+  const [adaptiveRevision, setAdaptiveRevision] = useState(0);
   const active =
     enrollments.find((item) => item.language_code === languageCode) ??
     enrollments[0];
@@ -144,6 +149,10 @@ function StudyRoutes({
     navigate("flashcards", { cardIntent: { mode: "create", source } });
   }
 
+  function openAdaptive(view: AdaptiveView, topic?: string) {
+    setOverlay({ kind: "adaptive", view, topic });
+  }
+
   if (!active) {
     return (
       <main className="onboarding-screen">
@@ -182,6 +191,7 @@ function StudyRoutes({
       onNavigate={navigate}
       onSelect={selectLanguage}
       onLogout={onLogout}
+      onLearningProfile={() => openAdaptive("profile")}
     >
       {location.page === "overview" && (
         <Dashboard
@@ -194,6 +204,8 @@ function StudyRoutes({
           onNote={() => navigate("notebook", { noteAction: "note" })}
           onError={() => navigate("notebook", { noteAction: "error" })}
           onCard={() => createCard()}
+          adaptiveRevision={adaptiveRevision}
+          onAdaptive={() => openAdaptive("plan")}
           onReview={() =>
             navigate("flashcards", { cardIntent: { mode: "review" } })
           }
@@ -210,6 +222,7 @@ function StudyRoutes({
           onEnrollmentChange={updateEnrollment}
           onOpenLibrary={(topic) => setOverlay({ kind: "library", topic })}
           onAskTutor={() => setOverlay({ kind: "tutor", intent: {} })}
+          onLearningProfile={() => openAdaptive("profile")}
         />
       )}
       {location.page === "notebook" && (
@@ -250,9 +263,33 @@ function StudyRoutes({
           intent={overlay.intent}
           onClose={() => setOverlay(undefined)}
           onNoteSaved={() => setTutorNoteRevision((revision) => revision + 1)}
+          onPlan={() => openAdaptive("plan")}
           onCard={(draft) =>
             navigate("flashcards", { cardIntent: { mode: "create", draft } })
           }
+        />
+      )}
+      {overlay?.kind === "adaptive" && (
+        <AdaptivePanel
+          api={api}
+          language={active.language_code}
+          initialView={overlay.view}
+          initialTopic={overlay.topic}
+          onClose={() => setOverlay(undefined)}
+          onChange={() => setAdaptiveRevision((revision) => revision + 1)}
+          onReview={(topic) =>
+            navigate("flashcards", {
+              cardIntent: { mode: "review", reviewTopicId: topic },
+            })
+          }
+          onCard={(id) =>
+            createCard({
+              origin: "error",
+              id,
+              languageCode: active.language_code,
+            })
+          }
+          onRead={(topic) => setOverlay({ kind: "library", topic })}
         />
       )}
     </StudyLayout>

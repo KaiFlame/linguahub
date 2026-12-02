@@ -45,6 +45,7 @@ export default function StudyLayout({
   onNavigate,
   onSelect,
   onLogout,
+  onLearningProfile,
   children,
 }: {
   page: Page;
@@ -54,6 +55,7 @@ export default function StudyLayout({
   onNavigate: (page: Page) => void;
   onSelect: (code: string) => void;
   onLogout: () => void;
+  onLearningProfile: () => void;
   children: ReactNode;
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -146,6 +148,16 @@ export default function StudyLayout({
               <span className="muted">Conta criada em</span>
               <p>{formatDate(profile.created_at)}</p>
             </div>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => {
+                setProfileOpen(false);
+                onLearningProfile();
+              }}
+            >
+              Perfil de aprendizagem
+            </button>
             <button
               type="button"
               className="button button-secondary"

@@ -45,6 +45,7 @@ type LanguagesProps = {
   onSelect: (code: string) => void;
   onOpenLibrary?: (topicId?: string) => void;
   onAskTutor?: () => void;
+  onLearningProfile?: () => void;
   onEnrollmentChange: (enrollment: Enrollment) => void;
   onboarding?: boolean;
 };
@@ -450,6 +451,7 @@ export default function Languages({
   onEnrollmentChange,
   onOpenLibrary,
   onAskTutor,
+  onLearningProfile,
   onboarding,
 }: LanguagesProps) {
   const [editor, setEditor] = useState<EditorSelection | null>(null);
@@ -605,6 +607,15 @@ export default function Languages({
             >
               Tutor contextual
             </button>
+            {onLearningProfile && (
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={onLearningProfile}
+              >
+                Ver trilha e evidências
+              </button>
+            )}
           </div>
         </section>
       )}

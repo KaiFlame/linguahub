@@ -16,6 +16,7 @@ import { EmptyState, ErrorNotice, Loading } from "../components/ui";
 import { StudyActivity } from "./StudyActivity";
 import { collect, query } from "../services/api";
 import type { Api } from "../services/api";
+import type { AdaptivePlan } from "../types/adaptive";
 import {
   count,
   dateBoundary,
@@ -49,6 +50,8 @@ export default function Dashboard({
   onError,
   onCard,
   onReview,
+  adaptiveRevision,
+  onAdaptive,
 }: {
   api: Api;
   active: Enrollment;
@@ -59,8 +62,14 @@ export default function Dashboard({
   onError: () => void;
   onCard: () => void;
   onReview: () => void;
+  adaptiveRevision: number;
+  onAdaptive: () => void;
 }) {
   const language = active.language_code;
+  const plan = useResource(
+    (signal) => api<AdaptivePlan>(`/adaptive/${language}/plan`, { signal }),
+    [api, language, active.goal, adaptiveRevision],
+  );
   const dashboard = useResource(
     async (signal) => {
       const filters = { language_code: language };
@@ -224,6 +233,35 @@ export default function Dashboard({
           </button>
         </section>
       </div>
+      <section
+        className="panel next-activity"
+        data-tone="study"
+        aria-labelledby="adaptive-next"
+      >
+        <span className="module-icon">
+          <Target size={21} aria-hidden="true" />
+        </span>
+        <div>
+          <h2 id="adaptive-next">Sugestão do seu plano</h2>
+          {plan.data?.next ? (
+            <>
+              <strong>{plan.data.next.title}</strong>
+              <p>{plan.data.next.reason}</p>
+            </>
+          ) : plan.loading ? (
+            <Loading label="Consultando seu plano…" />
+          ) : (
+            <p>Confira sua trilha e as preferências de estudo.</p>
+          )}
+        </div>
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={onAdaptive}
+        >
+          Abrir meu plano <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </section>
       <section className="quick-actions" aria-labelledby="quick-actions">
         <h2 id="quick-actions">Ações rápidas</h2>
         <div className="overview-shortcuts">

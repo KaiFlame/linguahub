@@ -37,6 +37,7 @@ export default function Tutor({
   intent,
   onClose,
   onNoteSaved,
+  onPlan,
   onCard,
 }: {
   api: Api;
@@ -44,6 +45,7 @@ export default function Tutor({
   intent: TutorIntent;
   onClose: () => void;
   onNoteSaved: () => void;
+  onPlan: () => void;
   onCard: (draft: CardDraft) => void;
 }) {
   const [question, setQuestion] = useState(intent.question ?? "");
@@ -165,6 +167,13 @@ export default function Tutor({
                 Consultar fontes e explicar
               </button>
             </form>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={onPlan}
+            >
+              Abrir plano de aprendizagem
+            </button>
             {write.busy && (
               <Loading label="Consultando fontes e gerando a explicação local…" />
             )}

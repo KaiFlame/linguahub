@@ -885,6 +885,7 @@ export default function Flashcards({
   const [editor, setEditor] = useState<Editor>();
   const [notice, setNotice] = useState("");
   const [session, setSession] = useState<Flashcard[]>();
+  const [reviewTopic, setReviewTopic] = useState(initialIntent?.reviewTopicId);
   const sourceLanguage = initialIntent?.source?.languageCode;
   const intent = useRef(
     !sourceLanguage || sourceLanguage === languageCode
@@ -918,10 +919,14 @@ export default function Flashcards({
     (signal) =>
       api<Flashcard[]>(
         "/review-queue" +
-          query({ language_code: languageCode, limit: reviewBatch + 1 }),
+          query({
+            language_code: languageCode,
+            topic_id: reviewTopic,
+            limit: reviewBatch + 1,
+          }),
         { signal },
       ),
-    [api, languageCode],
+    [api, languageCode, reviewTopic],
   );
   const history = useResource(
     (signal) =>
@@ -1252,6 +1257,15 @@ export default function Flashcards({
                 </button>
               )}
             </header>
+            {reviewTopic && (
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => setReviewTopic(undefined)}
+              >
+                Ver fila completa
+              </button>
+            )}
             {queue.loading && (
               <p role="status" className="muted">
                 Carregando fila de revisão…

@@ -109,6 +109,7 @@ export interface CardIntent {
   mode: "create" | "review";
   source?: CardSource;
   draft?: CardDraft;
+  reviewTopicId?: string;
 }
 
 export interface CardDraft {

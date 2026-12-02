@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { ErrorNotice } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
 import type { Classification, LearningError, Topic } from "../../types/api";
+import AdaptiveDiagnosis from "../adaptive/AdaptiveDiagnosis";
 import { ErrorComparison } from "./Errors";
 import { ClassificationOptions, formatDate, useNotebookWrite } from "./shared";
 import type { NotebookProps } from "./shared";
@@ -290,6 +291,22 @@ function ErrorEditor({
         <p className="notebook-prewrap">{record.context}</p>
       </div>
       <ErrorComparison error={record} />
+      <AdaptiveDiagnosis
+        api={api}
+        error={record}
+        onUse={(suggestion) => {
+          setClassification(suggestion.suggested_classification);
+          if (
+            suggestion.topic_id &&
+            remaining.some((item) => item.id === suggestion.topic_id)
+          ) {
+            setTopic(suggestion.topic_id);
+          }
+          setFeedback(
+            "Confira os campos e confirme as alterações que deseja salvar.",
+          );
+        }}
+      />
       <form className="notebook-inline-form" onSubmit={classify}>
         <label className="field">
           Classificação
