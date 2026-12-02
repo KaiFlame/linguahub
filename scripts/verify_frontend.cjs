@@ -3,6 +3,7 @@ const { execFileSync } = require("node:child_process");
 const { randomBytes, randomUUID } = require("node:crypto");
 const { mkdir } = require("node:fs/promises");
 const path = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
 
 const settings = process.env;
 const checks = [];
@@ -14,6 +15,7 @@ const origin = new URL(
 origin.searchParams.set("demonstracao", "1");
 const evidenceDirectory = settings.LINGUAHUB_SCREENSHOT_DIR;
 const root = path.resolve(__dirname, "..");
+const viewportWidths = [320, 390, 768, 1024, 1280, 1440];
 
 function student() {
   const id = randomUUID().slice(0, 8);
@@ -62,27 +64,48 @@ async function navigate(page, name) {
     .click();
 }
 
-async function capture(page, name, width = 1440) {
+async function verifyLayout(page, name, width) {
   await page.setViewportSize({ width, height: width < 600 ? 844 : 1024 });
   await page.evaluate(() => document.fonts.ready);
   const dimensions = await page.evaluate(() => ({
     width: window.innerWidth,
     document: document.documentElement.scrollWidth,
+    dialog: document.querySelector("dialog[open]")?.getBoundingClientRect()
+      .width,
+    dialogOverflow: (() => {
+      const dialog = document.querySelector("dialog[open]");
+      return dialog ? dialog.scrollWidth - dialog.clientWidth : 0;
+    })(),
   }));
   assert.ok(
-    dimensions.document <= dimensions.width + 1,
+    dimensions.document <= dimensions.width + 1 &&
+      (dimensions.dialog ?? 0) <= dimensions.width &&
+      dimensions.dialogOverflow <= 1,
     `A largura do documento excedeu a janela em ${name}: ${JSON.stringify(dimensions)}.`,
   );
+}
+
+async function capture(page, name, width = 1440, fromTop = true) {
+  await verifyLayout(page, name, width);
+  if (fromTop) await page.evaluate(() => window.scrollTo(0, 0));
   if (evidenceDirectory) {
     await mkdir(evidenceDirectory, { recursive: true });
     const file = `${name}-${width}.png`;
     await page.screenshot({
       path: path.join(evidenceDirectory, file),
-      fullPage: true,
+      fullPage: width > 820,
       animations: "disabled",
     });
     screenshots.push(file);
   }
+}
+
+async function auditView(page, name, desktop = 1440) {
+  for (const width of viewportWidths) {
+    await verifyLayout(page, name, width);
+  }
+  await capture(page, name, 390);
+  await capture(page, name, desktop);
 }
 
 async function signIn(page, account) {
@@ -117,8 +140,9 @@ async function register(page, account) {
   return signIn(page, account);
 }
 
-async function enroll(page, goal) {
+async function enroll(page, goal, screenshot = true) {
   await page.getByRole("heading", { name: "Seu primeiro idioma" }).waitFor();
+  if (screenshot) await auditView(page, "08-onboarding");
   await page.getByLabel("Idioma", { exact: true }).selectOption("de");
   await page
     .getByLabel("Nível autodeclarado", { exact: true })
@@ -142,9 +166,8 @@ async function noteWithLostResponse(page) {
   const form = dialog(page, "Nova anotação");
   const submit = form.getByRole("button", { name: "Salvar anotação" });
   await form.getByLabel("Título").fill(title);
-  await form
-    .getByLabel("Conteúdo")
-    .fill("Separar em exemplos o uso de mit com dativo.");
+  const multiline = `${"Donaudampfschifffahrtsgesellschaft".repeat(6)}\nПривіт! おはようございます。「ação, groß, česky」`;
+  await form.getByLabel("Conteúdo").fill(multiline);
 
   const match = matching("/notes");
   let firstKey;
@@ -181,7 +204,21 @@ async function noteWithLostResponse(page) {
   });
   await noteButton.waitFor();
   assert.equal(await noteButton.count(), 1);
-  await noteButton.click();
+  await noteButton.press("Enter");
+  const record = dialog(page, "Anotação");
+  await record
+    .getByText("Привіт! おはようございます。「ação, groß, česky」", {
+      exact: false,
+    })
+    .waitFor();
+  await verifyLayout(page, "detalhe do caderno com conteúdo extenso", 320);
+  await page.keyboard.press("Escape");
+  await record.waitFor({ state: "hidden" });
+  assert.equal(
+    await noteButton.evaluate((node) => node === document.activeElement),
+    true,
+  );
+  await noteButton.press("Enter");
   await page.getByRole("button", { name: "Editar anotação" }).click();
   const updated = `${title} revisada`;
   const edit = dialog(page, "Editar anotação");
@@ -194,8 +231,10 @@ async function noteWithLostResponse(page) {
   await page
     .getByRole("button", { name: `Abrir anotação ${updated}`, exact: true })
     .waitFor();
-  await capture(page, "03-caderno");
-  checks.push("Anotação criada, reenviada com a mesma chave e editada");
+  await auditView(page, "03-caderno");
+  checks.push(
+    "Anotação extensa em vários alfabetos, reenvio com a mesma chave, edição e retorno de foco ao fechar o diálogo",
+  );
   return updated;
 }
 
@@ -248,7 +287,7 @@ async function recordErrorAndCard(page, deckId) {
     204,
   );
   await details.getByText("Tópico associado.", { exact: true }).waitFor();
-  await capture(page, "04-erro");
+  await auditView(page, "04-erro");
   await details
     .getByRole("button", { name: "Criar flashcard", exact: true })
     .click();
@@ -275,19 +314,26 @@ async function recordErrorAndCard(page, deckId) {
     .getByText("Ich fahre mit den Zug.", { exact: true })
     .first()
     .waitFor();
-  await capture(page, "05-flashcards");
+  await auditView(page, "05-flashcards");
   checks.push("Erro associado a tópico e vinculado ao flashcard");
   return saved.id;
 }
 
 async function review(page, cardId) {
-  await page.getByRole("tab", { name: "Para revisar" }).click();
+  await navigate(page, "Visão geral");
   await page
+    .getByRole("region", { name: "Próxima atividade" })
     .getByRole("button", { name: "Iniciar revisão", exact: true })
     .click();
   await page.getByRole("button", { name: "Revelar resposta" }).press("Enter");
   await page.getByText("Ich fahre mit dem Zug.", { exact: true }).waitFor();
-  await capture(page, "06-revisao");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const animation = await page
+    .locator(".flashcards-revealed-answer")
+    .evaluate((node) => getComputedStyle(node).animationDuration);
+  assert.ok(Number.parseFloat(animation) < 0.002);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await auditView(page, "06-revisao");
   const rating = page.getByRole("button", { name: /Bom/ });
   const match = matching(`/flashcards/${cardId}/reviews`);
   let submissions = 0;
@@ -412,7 +458,7 @@ async function progress(page) {
     .getByText("Leitura fictícia fora do LinguaHub", { exact: true })
     .first()
     .waitFor();
-  await capture(page, "07-progresso");
+  await auditView(page, "07-progresso");
   checks.push(
     "Falha de rede e nova tentativa, sessão externa registrada e indicadores atualizados",
   );
@@ -457,6 +503,7 @@ function restartTestStack() {
       "up",
       "-d",
       "--wait",
+      "--no-recreate",
       "backend",
       "frontend",
     ],
@@ -467,6 +514,21 @@ function restartTestStack() {
     },
   );
   return true;
+}
+
+async function waitForProxy(page) {
+  const health = new URL("/api/health", origin).toString();
+  const deadline = Date.now() + 15000;
+  do {
+    const response = await page.request
+      .get(health, { timeout: 2000 })
+      .catch(() => null);
+    if (response?.ok()) return;
+    await delay(300);
+  } while (Date.now() < deadline);
+  throw new Error(
+    "O proxy do frontend não voltou a encaminhar a API após o reinício.",
+  );
 }
 
 async function seedDashboard(page, token, deckId) {
@@ -482,6 +544,7 @@ async function seedDashboard(page, token, deckId) {
     assert.equal(response.status(), 201, `Carga fictícia ${apiPath}`);
   };
   for (const [daysAgo, duration] of [
+    [14, 23],
     [5, 24],
     [4, 41],
     [3, 33],
@@ -500,6 +563,14 @@ async function seedDashboard(page, token, deckId) {
       kind: "internal",
     });
   }
+  await write("/errors", {
+    language_code: "de",
+    context: "Outro exercício fictício · uso do dativo",
+    incorrect_answer: "Ich fahre mit den Zug.",
+    correction: "Ich fahre mit dem Zug.",
+    source: "Demonstração · prática de alemão",
+    classification: "grammar",
+  });
   await write("/flashcards", {
     deck_id: deckId,
     front: "Guten Morgen!",
@@ -516,6 +587,8 @@ async function seedDashboard(page, token, deckId) {
 
 async function logout(page) {
   await page.getByRole("button", { name: "Perfil", exact: true }).click();
+  await dialog(page, "Seu perfil").waitFor();
+  await verifyLayout(page, "perfil", 320);
   await responseAfter(
     page,
     "/auth/logout",
@@ -529,6 +602,7 @@ async function logout(page) {
 
 async function verifySessions(page, first, title) {
   const restarted = restartTestStack();
+  if (restarted) await waitForProxy(page);
   await page.reload();
   await signIn(page, first);
   await page.getByRole("navigation", { name: "Meus estudos" }).waitFor();
@@ -577,7 +651,7 @@ async function verifySessions(page, first, title) {
 
   const second = student();
   await register(page, second);
-  await enroll(page, "Demonstração fictícia · objetivo de outra conta");
+  await enroll(page, "Demonstração fictícia · objetivo de outra conta", false);
   await navigate(page, "Caderno e dificuldades");
   await page.getByText("Seu caderno está vazio", { exact: true }).waitFor();
   assert.equal(
@@ -618,15 +692,160 @@ async function verifyExpiration(context, account) {
   }
 }
 
+async function verifyChart(page) {
+  await verifyLayout(page, "gráfico", 390);
+  const chart = page.getByRole("figure", {
+    name: "Minutos de estudo nos últimos sete dias",
+  });
+  const reading = chart.locator("output");
+  const week = chart.getByRole("button");
+  assert.equal(await week.count(), 7);
+  const first = week.nth(1);
+  await first.hover();
+  await reading.getByText("24 min", { exact: true }).waitFor();
+  await page.mouse.move(0, 0);
+  await first.press("Enter");
+  await first.and(chart.getByRole("button", { pressed: true })).waitFor();
+  await reading.getByText("24 min", { exact: true }).waitFor();
+  await chart.getByText("192 min no período", { exact: true }).waitFor();
+  await page
+    .getByRole("region", { name: "Indicadores de estudo" })
+    .getByText("215 min", { exact: true })
+    .waitFor();
+  await page
+    .getByRole("list", { name: "Dificuldades recorrentes" })
+    .getByText("2 ocorrências", { exact: true })
+    .waitFor();
+  await capture(page, "grafico-interativo", 390, false);
+  const lastAction = page.getByRole("button", { name: "Gerenciar idiomas" });
+  await lastAction.focus();
+  await lastAction.evaluate((button) =>
+    button.scrollIntoView({ block: "end" }),
+  );
+  assert.ok(
+    await lastAction.evaluate((button) => {
+      const nav = document.querySelector(".sidebar");
+      return (
+        nav &&
+        button.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top
+      );
+    }),
+    "A navegação inferior deve deixar a última ação visível ao focar.",
+  );
+}
+
+async function verifyChartTouch(browser, account) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    await page.goto(origin.toString());
+    await signIn(page, account);
+    const chart = page.getByRole("figure", {
+      name: "Minutos de estudo nos últimos sete dias",
+    });
+    const day = chart.getByRole("button").nth(2);
+    await day.tap();
+    await day.and(chart.getByRole("button", { pressed: true })).waitFor();
+    await chart
+      .locator("output")
+      .getByText("41 min", { exact: true })
+      .waitFor();
+    checks.push(
+      "Gráfico com escala, 7 valores diários e interação por mouse, toque e teclado",
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+async function verifyLanguageSwitch(page, noteTitle) {
+  await navigate(page, "Meus idiomas");
+  await page
+    .getByRole("button", { name: "Começar novo idioma", exact: true })
+    .click();
+  const form = dialog(page, "Começar novo idioma");
+  await form.getByLabel("Idioma", { exact: true }).selectOption("fr");
+  await form
+    .getByLabel("Nível autodeclarado", { exact: true })
+    .selectOption("A1");
+  await form
+    .getByLabel("Objetivo de aprendizagem")
+    .fill("Idioma fictício para verificar a troca de contexto");
+  await responseAfter(
+    page,
+    "/study-languages",
+    "POST",
+    () => form.getByRole("button", { name: "Começar a estudar" }).click(),
+    201,
+  );
+  const selector = page.getByLabel("Idioma ativo", { exact: true });
+  await form.waitFor({ state: "hidden" });
+  assert.equal(await selector.inputValue(), "fr");
+  await selector.selectOption("de");
+
+  const held = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const finished = Promise.withResolvers();
+  const match = (url) =>
+    matching("/notes")(url) && url.searchParams.get("language_code") === "de";
+  const holdGerman = async (route) => {
+    try {
+      const response = await route.fetch();
+      assert.equal(response.status(), 200);
+      assert.ok(
+        (await response.json()).some((note) => note.title === noteTitle),
+      );
+      held.resolve();
+      await release.promise;
+      // A troca de idioma pode cancelar o pedido antes da entrega ao navegador.
+      await route.fulfill({ response }).catch(() => undefined);
+      finished.resolve();
+    } catch (error) {
+      held.reject(error);
+      finished.resolve();
+    }
+  };
+  await page.route(match, holdGerman);
+  try {
+    await navigate(page, "Caderno e dificuldades");
+    await held.promise;
+    await selector.selectOption("fr");
+    const empty = page.getByText("Seu caderno está vazio", { exact: true });
+    await empty.waitFor();
+    release.resolve();
+    await finished.promise;
+    await empty.waitFor();
+    assert.equal(await page.getByText(noteTitle, { exact: true }).count(), 0);
+  } finally {
+    release.resolve();
+    await page.unroute(match, holdGerman);
+  }
+  await selector.selectOption("de");
+  await page
+    .getByRole("button", { name: `Abrir anotação ${noteTitle}` })
+    .waitFor();
+  checks.push(
+    "Troca entre dois idiomas reais ignorou resposta anterior atrasada e restaurou somente os dados do idioma ativo",
+  );
+}
+
 async function main() {
   assert.ok(
     ["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname),
     "Use a URL local do LinguaHub.",
   );
-  const { chromium } = loadPlaywright();
-  const browser = await chromium.launch({
+  const engine = settings.LINGUAHUB_BROWSER || "chromium";
+  assert.ok(["chromium", "webkit"].includes(engine));
+  const browser = await loadPlaywright()[engine].launch({
     headless: true,
-    executablePath: settings.LINGUAHUB_BROWSER_PATH || undefined,
+    executablePath:
+      engine === "chromium"
+        ? settings.LINGUAHUB_BROWSER_PATH || undefined
+        : undefined,
   });
   try {
     const context = await browser.newContext({
@@ -637,10 +856,20 @@ async function main() {
     const first = student();
     await page.goto(origin.toString());
     await page.getByRole("heading", { name: "Entre na sua conta" }).waitFor();
-    await capture(page, "01-entrada", 1280);
+    await auditView(page, "01-entrada", 1280);
     const session = await register(page, first);
     const journeyStart = Date.now();
     await enroll(page, "Demonstração fictícia · praticar alemão para viagens");
+    await page
+      .getByRole("region", { name: "Próxima atividade" })
+      .getByRole("button", { name: "Criar primeiro cartão" })
+      .click();
+    const firstDeck = dialog(page, "Novo baralho");
+    await firstDeck
+      .getByText("Crie um baralho para guardar seu cartão.")
+      .waitFor();
+    await page.keyboard.press("Escape");
+    await firstDeck.waitFor({ state: "hidden" });
     await navigate(page, "Meus idiomas");
     await page.getByRole("heading", { name: "Currículo de Alemão" }).waitFor();
     await page.getByText("Uso de mit com dativo", { exact: true }).waitFor();
@@ -662,7 +891,7 @@ async function main() {
     );
     assert.equal((await language.json()).initial_level, "A2");
     await edit.waitFor({ state: "hidden" });
-    await capture(page, "02-idiomas");
+    await auditView(page, "02-idiomas");
     checks.push("Cadastro, login, escolha de alemão e currículo real");
     const title = await noteWithLostResponse(page);
     const deckName = "Baralho fictício · Alemão";
@@ -677,22 +906,35 @@ async function main() {
     const overview = await responseAfter(page, "/progress", "GET", () =>
       navigate(page, "Visão geral"),
     );
-    assert.equal((await overview.json()).activities.sessions, 6);
+    assert.equal((await overview.json()).activities.sessions, 7);
     await page
-      .getByText("Demonstração fictícia · praticar alemão para viagens", {
-        exact: true,
-      })
+      .getByText("Demonstração fictícia · praticar alemão para viagens")
       .first()
       .waitFor();
     await page.getByRole("region", { name: "Indicadores de estudo" }).waitFor();
-    for (const width of [390, 768, 1280, 1440]) {
+    await verifyChart(page);
+    await verifyChartTouch(browser, first);
+    for (const width of viewportWidths) {
       await capture(page, "dashboard", width);
     }
-    checks.push("Visão geral sem overflow em 390, 768, 1280 e 1440 px");
+    checks.push(
+      "Telas e diálogos principais sem overflow em 320, 390, 768, 1024, 1280 e 1440 px",
+    );
+    await verifyLanguageSwitch(page, title);
     await verifySessions(page, first, title);
     await verifyExpiration(context, first);
     console.log(
-      JSON.stringify({ checks, screenshots, journeySeconds }, null, 2),
+      JSON.stringify(
+        {
+          engine,
+          browserVersion: browser.version(),
+          checks,
+          screenshots,
+          journeySeconds,
+        },
+        null,
+        2,
+      ),
     );
   } finally {
     await browser.close();
