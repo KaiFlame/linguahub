@@ -5,18 +5,22 @@ abaixo são uma pauta para apresentação. O ensaio automatizado tem outra dura�
 
 ## Preparação
 
-Use um checkout da branch de entrega, Docker em execução e um projeto Compose
-exclusivo para contas fictícias. Se as portas 5173 ou 8000 estiverem ocupadas,
-ajuste apenas as variáveis de porta em um arquivo de ambiente local exclusivo
-da demonstração e use esse arquivo com `--env-file` em todos os comandos Compose.
-Prefira encerrar stacks de teste ociosas para conservar os endereços abaixo.
+Use a raiz do checkout da [branch de entrega](../README.md#instalação),
+Docker em execução e um projeto Compose exclusivo para contas fictícias.
+No macOS, use `python3` se esse for o nome do executável. O volume da
+demonstração é separado do volume padrão. Em volume vazio, o bootstrap
+cria a role de autenticação. Para um volume legado da demonstração que
+precise da role, rode `python scripts/provision_auth.py --project linguahub-demo`
+após iniciar o banco com `.env` padrão, antes das migrations.
 
 ```bash
 python scripts/setup_env.py
+docker compose -p linguahub-demo config --quiet
 docker compose -p linguahub-demo up -d --wait database
 docker compose -p linguahub-demo run --rm --build migrate
 python -c "from pathlib import Path; import subprocess; subprocess.run(['docker','compose','-p','linguahub-demo','run','--rm','-T','migrate','python','-m','app.curriculum_import'], input=Path('data/curriculum/de-a1-a2.json').read_bytes(), check=True)"
 docker compose -p linguahub-demo up -d --build --wait
+docker compose -p linguahub-demo ps
 ```
 
 Para a apresentação com IA, verifique com antecedência o volume de modelos
@@ -41,6 +45,29 @@ No tutor, aqueça o modelo e confira uma citação para a pergunta sobre
 `mit dem Zug`, com o tópico de dativo selecionado. Caso deseje guardar o
 resultado real como apoio, deixe a consulta aberta em outra aba já autenticada.
 O Bearer fica em memória e uma recarga exige novo login.
+
+### Portas alternativas
+
+Se outra stack já usa 5173 ou 8000, prepare um arquivo separado com portas
+livres, por exemplo 5174 e 8001. Execute o bloco uma vez em um projeto
+novo. Em novos usos do mesmo volume, reutilize o arquivo já criado para
+preservar as credenciais.
+
+```bash
+python -c "from pathlib import Path; from scripts.setup_env import create_env; create_env(Path('.env.demo'), frontend_port=5174, backend_port=8001)"
+docker compose --env-file .env.demo -p linguahub-demo-alternativo config --quiet
+docker compose --env-file .env.demo -p linguahub-demo-alternativo up -d --wait database
+docker compose --env-file .env.demo -p linguahub-demo-alternativo run --rm --build migrate
+python -c "from pathlib import Path; import subprocess; subprocess.run(['docker','compose','--env-file','.env.demo','-p','linguahub-demo-alternativo','run','--rm','-T','migrate','python','-m','app.curriculum_import'], input=Path('data/curriculum/de-a1-a2.json').read_bytes(), check=True)"
+docker compose --env-file .env.demo -p linguahub-demo-alternativo up -d --build --wait
+python scripts/demo_data.py --url http://127.0.0.1:8001
+```
+
+Abra [a interface alternativa](http://127.0.0.1:5174/?demonstracao=1).
+Para ativar IA nesse projeto, use `--env-file .env.demo -p
+linguahub-demo-alternativo` nos comandos do overlay e mantenha a URL
+alternativa no script de demonstração. Ao parar, use os mesmos parâmetros
+do projeto e os mesmos arquivos Compose usados para iniciar a stack.
 
 ## Apresentação
 

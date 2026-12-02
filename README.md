@@ -1,232 +1,298 @@
 # LinguaHub
 
-O LinguaHub é um projeto de Engenharia da Computação da FACAMP para a disciplina de Tratamento e Armazenamento da Informação. A proposta é reunir registros de estudo de idiomas, organizar um currículo consultável e apoiar o estudante com revisão e explicações fundamentadas.
+**Seu aprendizado, conectado.**
 
-A **Etapa 04** entrega o espaço de estudos em React. A interface conecta Visão geral, Meus idiomas, Caderno e dificuldades, Flashcards e Progresso à API FastAPI e ao PostgreSQL. O alemão é o idioma piloto, com tópicos ilustrativos e nível de referência em aberto. A paleta Rose Quartz Evening orienta a identidade desta versão. [Arquitetura e identidade](docs/architecture/ambiente.md) · [Evidências da Etapa 04](docs/evidence/etapa-04.md).
+O LinguaHub reúne anotações, dificuldades, cartões e atividades de estudo em
+um histórico privado. Um erro registrado pode ser ligado a um tópico
+gramatical, consultado com fontes e transformado em um cartão de revisão.
+O objetivo é tornar esse percurso rastreável e ajudar o estudante a decidir
+o que praticar em seguida.
 
-A **Etapa 04.1** coloca a fila de revisão e as ações rápidas no início da
-Visão geral, distingue os recortes de atividade e refina o uso por teclado e
-em telas estreitas. [Identidade visual](docs/architecture/identidade-visual.md) · [Comparação e evidências](docs/evidence/etapa-04-1.md).
+MVP acadêmico de Engenharia da Computação da FACAMP, desenvolvido para a
+disciplina de Tratamento e Armazenamento da Informação. O piloto traz 25
+tópicos de alemão em faixas provisórias A1–A2. O fluxo convencional funciona
+localmente. A explicação e a revisão textual por IA usam Ollama opcional.
 
-A **Etapa 05** acrescenta a biblioteca gramatical piloto de alemão A1–A2 e um
-tutor opcional com fontes rastreáveis. A biblioteca funciona com o currículo
-importado. O tutor também precisa dos vetores e do Ollama local.
-[Execução, modelos e evidências](docs/evidence/etapa-05.md).
+![Visão geral do LinguaHub com dados fictícios](docs/evidence/screenshots/etapa-04-1-paleta/dashboard-1440.png)
 
-A **Etapa 06** acrescenta perfil de aprendizagem por idioma, recomendações
-explicadas, diagnóstico de dificuldades e exercícios de lacuna com correção
-determinística. Abra **Visão geral → Abrir meu plano** ou **Perfil de
-aprendizagem**. O currículo piloto deve estar importado. O modelo local é
-opcional para explicações e sugestão de classificação.
-[Algoritmos, reprodução e evidências](docs/evidence/etapa-06.md).
+*Visão geral registrada no Chromium durante a Etapa 04.1.*
 
-A **Etapa 07** oferece o **Companion** na navegação do espaço de estudos.
-Cole ou digite um trecho, consulte o tutor local ou prepare uma anotação,
-um cartão ou uma dificuldade para confirmar. A navegação móvel mostra o
-mesmo atalho como **Consulta**. [Roteiro e evidências](docs/evidence/etapa-07.md).
+## Sumário
 
-A **Etapa 08** adiciona o **Laboratório de escrita** ao Companion e ao
-tutor contextual. Revise trechos de até 480 caracteres em alemão, compare
-o original com a versão sugerida e confira as fontes antes de confirmar
-uma anotação, um cartão ou uma dificuldade.
-[Uso e evidências da revisão textual](docs/evidence/etapa-08.md).
+- [Funcionalidades](#funcionalidades)
+- [Arquitetura e tecnologias](#arquitetura-e-tecnologias)
+- [Pré-requisitos](#pré-requisitos)
+- [Instalação](#instalação)
+- [Inteligência artificial opcional](#inteligência-artificial-opcional)
+- [Como usar](#como-usar)
+- [Demonstração acadêmica](#demonstração-acadêmica)
+- [Testes, segurança e manutenção](#testes-segurança-e-manutenção)
+- [Documentação complementar](#documentação-complementar)
 
-A **Etapa 09** consolida a entrega acadêmica e a auditoria integrada. O
-MVP foi exercitado com PostgreSQL, duas contas fictícias e inferência
-real no Ollama. A demonstração também funciona em modo convencional.
-[Relatório geral](docs/RELATORIO_FINAL_LINGUAHUB.md) ·
-[Roteiro de apresentação](docs/ROTEIRO_DEMONSTRACAO.md) ·
-[Testes finais e limitações](docs/evidence/etapa-09.md).
+## Funcionalidades
 
-## Arquitetura e ferramentas
+| Área | O que está disponível |
+| --- | --- |
+| Central de estudos | Visão geral, objetivo atual, próximas atividades e fila de revisão. |
+| Meus idiomas e biblioteca | Inscrição, meta, nível autodeclarado e consulta ao currículo, exemplos e pré-requisitos do piloto alemão. |
+| Caderno e dificuldades | Notas privadas, registro manual de erros, classificação e vínculo a tópicos. |
+| Flashcards | Baralhos, cartões próprios ou derivados de notas e erros, fila e revisão espaçada. |
+| Progresso | Contagens, recorrências, revisões e minutos por origem, incluindo sessões externas registradas manualmente. |
+| Aprendizagem adaptativa | Diagnóstico com regras locais, recomendações explicáveis, 17 exercícios autorais e controle da memória individual. |
+| Tutor RAG e escrita | Com Ollama ativo, explicação contextual com fontes, classificação assistida e revisão de até 480 caracteres em alemão. |
+| Companion | Consulta rápida dentro do aplicativo, com operações manuais e ações para enviar conteúdo a uma nota, dificuldade ou cartão mediante confirmação. |
 
-| Serviço | Escolha | Função |
+Extensão Chrome, sincronização automática com plataformas externas, OCR,
+reconhecimento de fala, pronúncia e avaliação automática do CEFR ficam no backlog.
+
+## Arquitetura e tecnologias
+
+```mermaid
+flowchart LR
+  U[Navegador] -->|HTTP no loopback| V[React e proxy Vite]
+  V -->|Caminhos /api| A[FastAPI]
+  A -->|Rede storage interna| P[(PostgreSQL e pgvector)]
+  M[Alembic e carga de dados] --> P
+  A -->|Rede inference interna| O[Ollama opcional]
+```
+
+| Tecnologia | Versão adotada | Responsabilidade |
 | --- | --- | --- |
-| Frontend | Node.js 22, React 19, Vite 8 e TypeScript 6 | Interface de estudo, sessão em memória e proxy de desenvolvimento para a API |
-| API | Python 3.11, FastAPI, Pydantic, SQLAlchemy e Psycopg 3 | Backend preparado como monólito modular, com conexão autenticada ao banco |
-| Banco | PostgreSQL 17 e pgvector 0.8.7 | Persistência relacional e suporte a vetores no mesmo SGBD |
-| Migrações | Alembic | Evolução versionada sob identidade própria |
-| Ambiente | Docker Compose, `uv.lock` e `package-lock.json` | Imagens multiarch e instalações reproduzíveis |
+| Node.js, React, Vite e TypeScript | 22.23.5, 19.3.1, 8.4.0 e 6.0.3 | Interface, navegação e proxy local. |
+| Python e FastAPI | 3.11.18 e 0.165.0 | Autenticação, regras de estudo e contratos da API. |
+| PostgreSQL, pgvector e Alembic | PostgreSQL 17, pgvector 0.8.7, schema até `0007` | Dados relacionais, isolamento por linha, vetores e migrations. |
+| Ollama, Qwen3 e Qwen3 Embedding | 0.40.19, `qwen3:4b` e `qwen3-embedding:0.6b-q8_0` | Geração local e recuperação vetorial de 1.024 dimensões. |
 
-O navegador acessa o Vite pelo loopback. O Vite encaminha `/api` ao backend na rede `web`. Somente o backend, o banco e o migrador participam da rede Docker interna `storage`. Consulte a [arquitetura e inferência local](docs/architecture/ambiente.md) e a [matriz de segurança](docs/security/20-questoes.md).
+O Compose integra os serviços. Os lockfiles `backend/uv.lock` e
+`frontend/package-lock.json` fixam as dependências. PostgreSQL e Ollama
+ficam sem porta publicada. [Arquitetura do ambiente](docs/architecture/ambiente.md).
 
 ## Pré-requisitos
 
-- **Windows 10/11** — use uma edição, build e versão de WSL 2 ainda aceitos pela versão do Docker Desktop instalada. Ative a virtualização e selecione containers Linux. A compatibilidade com Windows 10 depende do ciclo de suporte da Microsoft e do Docker. Consulte os [requisitos oficiais para Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
-- **macOS Intel ou Apple Silicon** — instale a distribuição Docker Desktop da arquitetura do Mac, em uma versão de macOS aceita pelo fornecedor. A stack usa manifestos AMD64 e ARM64 com seleção nativa. Consulte os [requisitos oficiais para macOS](https://docs.docker.com/desktop/setup/install/mac-install/).
-- **Ambos** — Git, Docker Engine com Compose **2.22 ou posterior** para o fluxo com Watch (Compose v5 também funciona), Python **3.11+** para os scripts locais e acesso inicial aos registros públicos de imagens e dependências. Use `python3` onde `python` não existir. Node e uv são opcionais no host e necessários apenas para as verificações nativas da stack correspondente.
+| Requisito | Orientação |
+| --- | --- |
+| Acesso ao código | Git e uma conta autorizada no repositório privado. |
+| Containers | Docker Engine com containers Linux e Compose 2.22+ recomendado. A auditoria final usou Docker Desktop e Compose 5.5.1. |
+| Scripts do host | Python 3.11 ou posterior. No macOS, substitua `python` por `python3` se esse for o executável instalado. |
+| Rede e espaço | A primeira construção precisa dos registros de imagens e dependências. Os pesos opcionais somam cerca de 3,1 GB, além das imagens, volumes e cache. |
+| Inferência | GPU é opcional. Em um ensaio por CPU, o processo Ollama atingiu 4,26 GiB no container. Reserve memória também para Docker, banco e navegador. [Ambiente e medições](docs/evidence/etapa-05.md#modelos-e-hardware). |
 
-O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engine e Compose podem ser usados com outro ambiente que forneça a mesma interface de containers Linux. As verificações observadas estão nos relatórios da [Etapa 01](docs/evidence/etapa-01.md), [Etapa 02](docs/evidence/etapa-02.md) e [Etapa 03](docs/evidence/etapa-03.md). [Licenciamento do Docker Desktop](https://docs.docker.com/subscription/desktop-license/), [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/).
+O fluxo foi validado no Windows 11 com containers Linux. No Windows, habilite
+virtualização e use o backend Linux do Docker Desktop. macOS Intel e Apple
+Silicon são plataformas pretendidas, com imagens AMD64 e ARM64. A execução
+nativa no macOS e no Windows 10 permanece sem validação.
+[Docker Desktop no Windows](https://docs.docker.com/desktop/setup/install/windows-install/) ·
+[Docker Desktop no macOS](https://docs.docker.com/desktop/setup/install/mac-install/).
 
-## Primeira execução
+<a name="primeira-execução"></a>
 
-1. Use o checkout entregue da branch local `codex/etapa-09-final`.
+## Instalação
+
+1. **Verifique as ferramentas.** Execute em um terminal.
 
    ```bash
-   git switch codex/etapa-09-final
+   git --version
+   docker info
+   docker compose version
+   python --version
+   ```
+
+2. **Clone a branch de entrega** com a conta autorizada e entre na raiz do projeto.
+   Os demais comandos deste README usam essa raiz, salvo indicação.
+
+   ```bash
+   git clone --branch codex/etapa-09-final https://github.com/KaiFlame/linguahub.git
+   cd linguahub
    git log -1 --oneline
    ```
 
-   A origem histórica é o [repositório privado](https://github.com/KaiFlame/linguahub).
-   Para clonar em outra máquina, confirme primeiro que a branch de entrega
-   está disponível no remoto para sua conta. A branch padrão pode não
-   conter o MVP final.
-
-2. Inicie o Docker e confira `docker info` e `docker compose version`. Gere o arquivo local de ambiente.
+3. **Crie o ambiente local, valide o Compose e inicialize o banco.** O script
+   gera senhas distintas em `.env`. A validação silenciosa evita imprimir
+   valores de configuração. O bootstrap cria a role de autenticação em um
+   volume novo.
 
    ```bash
    python scripts/setup_env.py
-   ```
-
-   O script gera quatro senhas distintas. Ao encontrar um `.env` da Etapa 01, acrescenta a credencial de autenticação ausente e mantém as demais. Consulte `.env.example` para os nomes e portas editáveis. Mantenha o `.env` protegido e use `docker compose config --quiet` para validar sem imprimir os segredos interpolados.
-
-3. Inicie o banco, prepare a role de autenticação, aplique o schema e inicie a stack.
-
-   ```bash
    docker compose config --quiet
    docker compose up -d --wait database
-   python scripts/provision_auth.py
+   ```
+
+   Se estiver reutilizando um volume anterior à role de autenticação, execute
+   `python scripts/provision_auth.py` após iniciar `database` e antes de migrar.
+   O comando cria a role quando ausente e reaplica os grants básicos. Senhas
+   de roles já existentes são mantidas. Em projeto nomeado com `.env` padrão,
+   acrescente `--project NOME` ao script.
+
+4. **Aplique as migrations, importe o currículo e inicie a aplicação.** A
+   importação lê o JSON versionado como UTF-8. A forma abaixo funciona em
+   PowerShell e em terminais macOS, enviando o arquivo pela entrada padrão.
+
+   ```bash
    docker compose run --rm --build migrate
+   python -c "from pathlib import Path; import subprocess; subprocess.run(['docker','compose','run','--rm','-T','migrate','python','-m','app.curriculum_import'], input=Path('data/curriculum/de-a1-a2.json').read_bytes(), check=True)"
    docker compose up -d --build --wait
    docker compose ps
    ```
 
-   | Endereço padrão | Serviço |
-   | --- | --- |
-   | `http://127.0.0.1:5173` | Aplicação LinguaHub |
-   | `http://127.0.0.1:8000/api/health` | Saúde da API: HTTP 200 com banco acessível, HTTP 503 quando indisponível |
-   | `http://127.0.0.1:8000/api/openapi.json` | Contrato da API e modelos de requisição |
-   | `database:5432` | PostgreSQL na rede interna do Compose |
+5. **Abra a interface** em [127.0.0.1:5173](http://127.0.0.1:5173).
+   A [saúde da API](http://127.0.0.1:8000/api/health) deve retornar HTTP 200.
+   O [contrato OpenAPI](http://127.0.0.1:8000/api/openapi.json) pode ser
+   consultado quando a API estiver em execução.
 
-   O provisionamento é idempotente e necessário para volumes existentes da Etapa 01. Em banco com dados, faça e verifique um backup antes do upgrade.
+## Inteligência artificial opcional
 
-4. Para acompanhar o ambiente, editar código e encerrar:
+A biblioteca curricular, a revisão espaçada, o progresso, os exercícios
+determinísticos e as operações manuais funcionam com a stack convencional.
+Ative a inferência para obter explicações fundamentadas, sugestões por modelo
+e revisão de escrita.
+
+1. **Prepare os pesos uma vez.** Se o volume `linguahub-rag-models` já
+   contiver os dois modelos, avance para o passo seguinte. A imagem está
+   fixada pelo digest usado na validação. Aguarde `ollama list` responder
+   antes de iniciar os downloads.
 
    ```bash
-   docker compose logs --tail=100
-   docker compose watch
-   docker compose down
+   docker volume create linguahub-rag-models
+   docker run -d --rm --name linguahub-model-download -e OLLAMA_NO_CLOUD=1 -v linguahub-rag-models:/root/.ollama ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
+   docker exec linguahub-model-download ollama list
+   docker exec linguahub-model-download ollama pull qwen3-embedding:0.6b-q8_0
+   docker exec linguahub-model-download ollama pull qwen3:4b
+   docker stop linguahub-model-download
    ```
 
-   O Watch é opcional. Execute-o em um terminal durante a edição do código. Ele sincroniza os fontes no container, e Vite e Uvicorn recarregam os serviços. Ao alterar dependências, atualize o lockfile e reconstrua a imagem. O comando `down` preserva o volume do banco.
+2. **Ative o overlay, confira os pesos e indexe o corpus.** O importador
+   preserva a proveniência e reaproveita embeddings atuais do mesmo modelo.
+   No piloto foram importados 25 documentos e gerados 25 vetores.
 
-## Demonstração local
+   ```bash
+   docker compose -f compose.yaml -f compose.rag.yaml config --quiet
+   docker compose -f compose.yaml -f compose.rag.yaml up -d --wait ollama backend frontend
+   docker compose -f compose.yaml -f compose.rag.yaml exec -T ollama ollama list
+   docker compose -f compose.yaml -f compose.rag.yaml run --rm migrate python -m app.knowledge_import --embeddings
+   ```
 
-Use um banco descartável para a apresentação. Com o ambiente em execução, rode
-`python scripts/demo_data.py` para preparar duas contas fictícias com inscrição
-em alemão. As credenciais ficam no arquivo local ignorado
-`.secrets/etapa-02-demo.json`. Mantenha esse arquivo fora da apresentação. Para
-demonstrar o primeiro acesso, cadastre uma conta fictícia nova pela interface e
-conclua o onboarding com nível autodeclarado e objetivo.
+3. **Faça a primeira consulta.** Após entrar e selecionar alemão, abra o tutor.
+   Pergunte por que se escreve `Ich fahre mit dem Zug` e confira as referências.
+   A inferência por CPU pode levar dezenas de segundos. Na Etapa 09, os exemplos
+   medidos levaram 19,10 s no tutor e 27,99 s na escrita, apenas para geração.
+   [Fontes, modelos e avaliação](docs/evidence/etapa-05.md) ·
+   [Medições finais](docs/evidence/etapa-09.md).
 
-1. Entre no LinguaHub e selecione **Alemão** no seletor de idioma.
-2. Em **Caderno e dificuldades**, registre uma dificuldade de demonstração. Por
-   exemplo, no contexto de uso de *mit*, registre `den Zug` como resposta e
-   `dem Zug` como correção. Associe o tópico correspondente se ele estiver disponível.
-3. Abra a dificuldade e escolha **Criar flashcard**. Se o idioma ainda estiver
-   sem baralhos, crie um para guardar o cartão.
-4. Em **Para revisar**, inicie a revisão, revele a resposta e registre a
-   avaliação. O servidor calcula a próxima data.
-5. Abra **Progresso** para conferir o registro e a avaliação nas contagens e
-   no histórico. As contagens descrevem atividades registradas.
+## Como usar
 
-O Bearer fica somente em memória. Recarregar a página, encerrar a sessão ou
-atingir sua validade volta ao login. Após entrar novamente, a aplicação consulta
-os dados persistidos. [Contrato HTTP](docs/architecture/api.md).
+1. **Crie uma conta e entre.** Em **Meus idiomas**, adicione **Alemão**.
+   Informe o nível que você se atribui e um objetivo, por exemplo,
+   “descrever deslocamentos cotidianos”. O nível é autodeclarado.
+2. **Consulte o currículo.** Em **Biblioteca**, escolha um tópico e veja a
+   regra, os exemplos, os pré-requisitos e a fonte, quando disponível.
+3. **Use o caderno.** Em **Caderno e dificuldades**, crie uma nota para
+   guardar uma regra ou síntese. Em **Histórico de erros**, registre
+   `Ich fahre mit den Zug.`, corrija para `Ich fahre mit dem Zug.`, indique
+   a origem do exemplo e associe **Uso de mit com dativo**.
+4. **Consulte o tutor.** Na dificuldade, use **Explicar com IA**. Leia a
+   explicação e abra a referência recuperada para conferir a regra.
+5. **Transforme o erro em prática.** Escolha **Criar flashcard**, selecione
+   um baralho e confirme. Em **Flashcards → Para revisar**, revele a resposta
+   e avalie a lembrança. O servidor registra o histórico e a próxima data.
+6. **Acompanhe e ajuste.** Abra **Progresso** para consultar atividades e
+   recorrências por período. Na **Visão geral → Abrir meu plano**, veja a
+   justificativa da recomendação e pratique um exercício quando disponível.
+   Em **Perfil de aprendizagem**, ajuste preferências, corrija ou retire
+   uma estimativa e controle a personalização.
+7. **Consulte sem sair do contexto.** Abra o **Companion** ou o atalho
+   **Consulta** no mobile, digite ou cole um trecho e escolha uma ação.
+   A gravação depende da sua confirmação.
+8. **Revise um texto.** Abra **Laboratório de escrita** pelo Companion ou
+   pelo tutor, envie até 480 caracteres em alemão e compare original e
+   prévia. Confira as referências das alterações e, se desejar, confirme
+   uma anotação, cartão ou dificuldade.
 
-Para preparar um volume de demonstração isolado, importar currículo e
-corpus e ativar opcionalmente o Ollama, siga o
-[roteiro de apresentação](docs/ROTEIRO_DEMONSTRACAO.md).
+Recarregar a página exige novo login. Os registros confirmados continuam no
+banco. [Telas e fluxos no relatório](docs/RELATORIO_FINAL_LINGUAHUB.md#9-implementação-e-interface).
 
-## Verificações
+## Demonstração acadêmica
 
-Execute o smoke de infraestrutura com o Docker em execução. O teste usa portas alocadas pelo Docker, senhas temporárias, projetos próprios e um único registro fictício. Ele verifica frontend e API, migrações, rede, permissões, pgvector, persistência e backup/restore. Os recursos descartáveis do teste são removidos ao final.
+Siga o [roteiro de três minutos](docs/ROTEIRO_DEMONSTRACAO.md), que usa um
+projeto Compose separado com volume próprio. Depois de iniciar a stack
+escolhida, `python scripts/demo_data.py` prepara duas contas fictícias
+inscritas em alemão. O script mantém senhas locais em
+`.secrets/etapa-02-demo.json`. Use `--url http://127.0.0.1:8001` se a API
+da demonstração estiver nessa porta. Abra a interface com `?demonstracao=1`
+para trabalhar com a indicação visual de demonstração.
 
-```bash
-python scripts/smoke.py
-python scripts/verify_learning.py
-```
+Sem Ollama, consulte a fonte pela biblioteca, confirme a correção manual e
+prossiga com cartão, revisão, progresso e plano.
 
-O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo valida o MVP em projetos descartáveis, com dois estudantes, filtros, reenvios concorrentes, RLS, EXPLAIN e backup/restore. O navegador usa caminhos relativos `/api` pelo proxy Vite. Os formulários reaproveitam a chave de criação em reenvios da mesma intenção e mantêm o `event_id` ao tentar enviar novamente uma avaliação. [Endpoints](docs/architecture/api.md) · [Modelo relacional](docs/architecture/modelo-dados.md) · [Recorte acadêmico](docs/requirements/etapa-02.md).
+<a name="verificações"></a>
 
-Para validar a interface no Chromium, disponibilize o módulo `playwright` no
-ambiente de teste e um navegador compatível. Use `LINGUAHUB_PLAYWRIGHT_DIR` para
-indicar a pasta do módulo se ele estiver fora da resolução padrão do Node. O
-script usa o Chromium instalado pelo Playwright ou o executável indicado em
-`LINGUAHUB_BROWSER_PATH`, por exemplo uma instalação local do Chrome.
+## Testes, segurança e manutenção
 
-```bash
-python scripts/verify_frontend.py
-python scripts/verify_frontend.py --browser webkit
-```
+A Etapa 09 aprovou 27 testes unitários e 13 grupos de navegador no Chromium.
+Foram exercitados migrations, isolamento entre contas, reenvios, recuperação
+do banco e os fluxos reais com IA. O ensaio da aprendizagem levou 15,21 s
+até a API restaurada e RLS conferidas. [Resultados e limites](docs/evidence/etapa-09.md).
 
-Para a segunda execução, instale o binário WebKit com `playwright install
-webkit` pela CLI do módulo disponível. O teste sobe um projeto Compose
-descartável com portas dinâmicas, aplica as migrações, cadastra contas fictícias
-e grava capturas em `docs/evidence/local/etapa-04-1/<navegador>/`. Use
-`--screenshots <pasta>` para trocar o destino. O volume de teste, com o idioma
-extra usado para verificar a troca de contexto, é removido ao final.
-[Roteiro e resultados](docs/evidence/etapa-04-1.md).
+Execute apenas as verificações relevantes para a alteração:
 
-Para rodar as verificações nativas do backend, instale **uv 0.13.10** e use Python **3.11**. A partir da raiz:
+| Objetivo | Comando a partir da raiz |
+| --- | --- |
+| Infraestrutura e backend | `python scripts/smoke.py` · `python scripts/verify_learning.py` |
+| Navegador | `python scripts/verify_frontend.py` |
+| Currículo, RAG e adaptação | `python scripts/verify_curriculum.py` · `python -X utf8 scripts/verify_rag.py --models` · `python scripts/verify_adaptive.py` |
+| Companion e escrita | `python -X utf8 scripts/verify_companion.py` · `python -X utf8 scripts/verify_writing.py` |
 
-```bash
-uv sync --project backend --locked
-uv run --project backend --locked ruff check backend scripts
-uv run --project backend --locked ruff format --check backend scripts
-uv run --project backend --locked mypy --config-file backend/pyproject.toml backend/app scripts
-uv run --project backend --locked pytest -c backend/pyproject.toml backend/tests
-uv run --project backend --locked bandit -q -r backend/app backend/migrations
-uv run --project backend --locked pip-audit --strict
-```
+O navegador automatizado requer Node, o módulo Playwright e seu Chromium
+ou um executável indicado por `LINGUAHUB_BROWSER_PATH`. Quando o módulo
+estiver fora do caminho padrão, use `LINGUAHUB_PLAYWRIGHT_DIR`. Os scripts
+de Companion e escrita aceitam `--offline-only`. Para lint, tipagem,
+auditorias e build consulte o [workflow versionado](.github/workflows/quality.yaml)
+e os [comandos da Etapa 09](docs/evidence/etapa-09.md#testes-finais-observados).
 
-Para o frontend, use Node **22.13+** da linha 22 e npm. Execute em `frontend/`:
-
-```bash
-npm ci --no-audit --no-fund
-npm run lint
-npm run format:check
-npm run typecheck
-npm run build
-npm audit --audit-level=moderate
-```
-
-O workflow Linux executa as verificações em pull requests para `main` e sob acionamento manual. As execuções manuais devem usar a cota disponível. Use commits curtos e coesos, de preferência Conventional Commits, por exemplo `chore: update development dependencies`. Revise também a lista de arquivos antes de cada envio.
-
-## Backup e restauração
-
-O backup lógico usa a conta administrativa no próprio container e grava o arquivo diretamente no host, de modo binário em Windows e macOS. O comando exige que o arquivo de destino ainda não exista.
+### Backup e restauração
 
 ```bash
 python scripts/db_archive.py backup backups/local-001.dump
 python scripts/db_archive.py restore backups/local-001.dump
 ```
 
-O restore cria outro projeto Compose, exibe seu nome e mantém o banco restaurado para conferência. Verifique os dados com `docker compose -p <projeto-restaurado> exec database psql -U linguahub_admin -d linguahub` e a senha administrativa local. Use `docker compose -p <projeto-restaurado> down` para parar a instância de conferência. Execute somente dumps confiáveis e proteja os arquivos com as permissões e a criptografia adequadas no host. O dump cobre objetos e dados desse banco. Roles globais e senhas são provisionadas pelo bootstrap do destino, e a configuração, arquivos externos e chaves devem ter seu próprio procedimento de recuperação. [Documentação do pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html), [documentação do pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html).
+A gravação exige caminho novo. O restore informa o nome de um novo projeto
+Compose. Confirme o estado com `docker compose -p NOME_DO_RESTORE ps` e
+mantenha o banco de origem intacto. Para um backup de projeto nomeado com
+`.env` padrão, use `--project NOME` no comando de backup. O dump guarda a
+base e seus dados. Roles globais e credenciais são provisionadas no destino.
+Use dumps confiáveis, com proteção apropriada do arquivo e do acesso ao host.
+[Recuperação e riscos](docs/security/20-questoes.md).
 
-## Problemas comuns
+### Atualizar e encerrar
+
+Antes de atualizar um ambiente existente, exporte um backup. Na branch de
+entrega, use `git pull --ff-only`, aplique `docker compose run --rm --build
+migrate` e suba novamente com `docker compose up -d --build --wait`. Se usar
+a IA, mantenha os mesmos arquivos Compose e reimporte o corpus quando
+houver atualização de conteúdo ou de modelo.
+
+Para parar mantendo os dados, use `docker compose down`. Com IA, execute
+`docker compose -f compose.yaml -f compose.rag.yaml down`. Em um projeto
+nomeado, mantenha o mesmo `-p` e, se usado, o mesmo `--env-file`.
+
+A instalação de referência usa HTTP no loopback, SCRAM na rede interna e
+isolamento por proprietário e RLS. TLS, proteção em repouso e governança
+de dados reais exigem validação antes de uso operacional.
+
+### Problemas comuns
 
 | Sintoma | O que conferir |
 | --- | --- |
-| Motor inacessível | Abra o Docker Desktop, aguarde a inicialização do motor Linux e confira `docker info` e o contexto em `docker context ls`. No Windows, verifique também o WSL 2. |
-| Porta ocupada | Ajuste `FRONTEND_PORT` ou `BACKEND_PORT` em `.env` e suba novamente. Use o novo endereço de loopback. |
-| Arquivo SQL inacessível | Confira compartilhamento de arquivos do Docker Desktop e se o checkout está em disco local. Mantenha o bind de bootstrap somente leitura. |
-| Edição sem recarga | Mantenha `docker compose watch` ativo. Em checkout sincronizado ou remoto, teste um diretório local. Use `docker compose up -d --build` para reconstruir. |
-| Saúde retorna 503 | Confira `docker compose ps`, logs do backend e do banco e senhas do volume existente. O PostgreSQL só executa o bootstrap na inicialização de um volume vazio. Edite senhas de bancos existentes por operação administrativa planejada antes de ajustar o `.env`. |
-| Build falha no primeiro uso | Confira acesso a Docker Hub, GHCR, PyPI e npm. Compare os manifestos e os lockfiles antes de alterar a arquitetura. |
+| Docker inacessível | Abra o Docker Desktop, aguarde o motor Linux e verifique `docker info`. |
+| Porta ocupada | Altere só `FRONTEND_PORT` e `BACKEND_PORT` no ambiente usado pelo projeto. Atualize os endereços e a URL do script de demonstração. |
+| API 503 ou credencial rejeitada | Confira `docker compose ps`, `docker compose logs backend database` e se o volume corresponde às senhas do ambiente. Em volume antigo, confira a role de autenticação. |
+| Tutor sem fontes ou indisponível | Confira o serviço Ollama, os modelos em `ollama list`, a importação do corpus com embeddings e o tópico selecionado. |
+| Build falha no primeiro uso | Confira acesso a Docker Hub, GHCR, PyPI e npm, além de espaço livre para cache e volumes. |
 
-## Limites e próxima etapa
+## Documentação complementar
 
-Este ambiente usa HTTP no loopback e SCRAM na rede interna do banco.
-Há autorização por proprietário e RLS para o domínio pessoal. A operação com
-dados reais requer TLS conforme a topologia, proteção de backups e políticas
-de retenção e recuperação. O acesso remoto e a hospedagem definitiva continuam
-pendentes. Os manifestos incluem AMD64 e ARM64. Faltam execuções no macOS Intel,
-Apple Silicon e Windows 10.
-
-A demonstração da Etapa 06 compara duas contas com dificuldades diferentes
-em alemão. O estudante pode justificar a sugestão pelas evidências, praticar,
-corrigir a estimativa e retirar tópicos da personalização. Extensão,
-integrações externas, OCR e pronúncia permanecem no roadmap.
-[Autorização no banco](docs/security/autorizacao-rls.md) ·
-[Regras do MVP](docs/requirements/regras-mvp.md).
+- [Relatório técnico geral](docs/RELATORIO_FINAL_LINGUAHUB.md) e [limitações](docs/RELATORIO_FINAL_LINGUAHUB.md#14-limitações-e-trabalhos-futuros).
+- [Arquitetura](docs/architecture/ambiente.md), [modelo de dados](docs/architecture/modelo-dados.md), [consultas](docs/architecture/consultas.md) e [API](docs/architecture/api.md).
+- [Matriz das 20 questões de segurança](docs/security/20-questoes.md) e [RLS](docs/security/autorizacao-rls.md).
+- [Fontes linguísticas](data/curriculum/README.md) e [identidade visual](docs/architecture/identidade-visual.md).
+- [Roteiro de demonstração](docs/ROTEIRO_DEMONSTRACAO.md), [histórico de etapas](docs/RELATORIO_FINAL_LINGUAHUB.md#12-histórico-de-desenvolvimento) e [consolidação da entrega](docs/evidence/etapa-09-1.md).

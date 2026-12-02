@@ -4,7 +4,9 @@ A matriz segue os slides 80–81 do material do Prof. Me. Nivaldo T. Marcusso.
 Os slides 76–79 orientam checklist e evidências. Os resultados datados constam nos
 relatórios da [Etapa 01](../evidence/etapa-01.md), [Etapa 02](../evidence/etapa-02.md),
 [Etapa 03](../evidence/etapa-03.md), [Etapa 04](../evidence/etapa-04.md) e na
-[auditoria final](../evidence/etapa-09.md).
+[auditoria final](../evidence/etapa-09.md). A
+[Etapa 09.1](../evidence/etapa-09-1.md) registra a conferência da
+instalação, do provisionamento e dos arquivos da entrega.
 
 | Nº | Tópico | Controle na entrega final | Pendência, proposta ou aplicação futura |
 | --- | --- | --- | --- |

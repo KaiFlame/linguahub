@@ -43,6 +43,30 @@ recomendada. [Base de requisitos](requirements/etapa-02.md).
 **Objetivo geral.** Demonstrar tratamento, armazenamento e recuperação de
 informações linguísticas em uma jornada privada e reproduzível.
 
+Os objetivos específicos são preservar a origem dos registros, ligar
+dificuldades e revisões ao currículo, oferecer respostas consultáveis pelas
+respectivas fontes e mostrar ao estudante por que uma prática foi sugerida.
+O estudante é o titular dos registros de estudo. O operador local prepara
+credenciais, banco, currículo e runtime. O professor avalia a entrega e
+reproduz seus cenários em uma instância fictícia.
+
+| ID | Requisito funcional | Critério de aceitação |
+| --- | --- | --- |
+| RF01 | Autenticar e configurar inscrição de estudo | Entrar, escolher alemão, registrar objetivo e recuperar o perfil após novo login. |
+| RF02 | Registrar notas, dificuldades e atividades | Persistir registros sob o idioma escolhido e consultar apenas o histórico da conta autenticada. |
+| RF03 | Ligar dificuldades ao currículo, criar e revisar cartões | Recuperar o tópico associado, preservar a origem do cartão e avançar a agenda uma vez por evento. |
+| RF04 | Consolidar atividade e indicar próxima prática | Expor contagens por janela, justificativa do plano e exercícios com correção reproduzível. |
+| RF05 | Consultar referências e receber sugestões de escrita | Com Ollama disponível, devolver referências existentes e exigir confirmação para gravar alterações. |
+| RF06 | Controlar personalização e usar a consulta rápida | Exibir a origem do estado, permitir ajuste ou retirada e aproveitar os fluxos manuais pelo Companion. |
+
+| ID | Requisito não funcional | Critério de aceitação |
+| --- | --- | --- |
+| RNF01 | Segregar sessões e dados privados | Duas contas têm acesso independente. O runtime obedece às políticas RLS. |
+| RNF02 | Manter consistência sob reenvio | O mesmo evento ou chave reaproveita a operação. Conteúdo conflitante recebe HTTP 409. |
+| RNF03 | Reproduzir e recuperar o ambiente | Um volume vazio recebe as migrations e uma fixture pode ser restaurada isoladamente. |
+| RNF04 | Degradar com previsibilidade | Sem Ollama, a interface informa indisponibilidade e preserva o estudo convencional. |
+| RNF05 | Manter interfaces utilizáveis em telas estreitas | A jornada auditada funciona sem overflow horizontal de 320 a 1440 px, com evidência de foco e teclado. |
+
 | Eixo | Requisito e regra |
 | --- | --- |
 | Identidade | O estudante cria conta, entra, encerra a sessão e mantém uma inscrição por idioma com objetivo e nível autodeclarado. O operador aplica migrations e importa fontes. O professor avalia o modelo e as evidências. |
@@ -111,7 +135,39 @@ migradora, de autenticação e de aplicação.
 [Ambiente](architecture/ambiente.md) · [API](architecture/api.md) ·
 [Versões dos modelos e respectivos digests](evidence/etapa-05.md).
 
+### Organização do código
+
+| Diretório ou arquivo | Responsabilidade |
+| --- | --- |
+| `frontend/src` | React, layout, tela por fluxo em `features`, componentes, tokens de cor, cliente HTTP e tipos. |
+| `backend/app` | API e contratos FastAPI, sessões, catálogo, diário de estudo, cartões, progresso, tutor, escrita e adaptação. |
+| `backend/migrations` e `backend/tests` | Histórico incremental do schema e testes automatizados dos contratos e regras. |
+| `scripts/database` | Bootstrap do PostgreSQL, roles, permissões e inicialização de pgvector. |
+| `scripts` | Geração do ambiente, demonstração, backup/restore e verificações com volumes independentes. |
+| `data/curriculum` | Catálogo piloto versionado, fontes e conjunto curado de consultas de avaliação. |
+| `docs`, `compose*.yaml` e `.github/workflows` | Decisões, evidências e roteiro. Composição dos serviços, configuração local e verificação automatizada. |
+
+O React concentra sessão e idioma ativo em `App.tsx`. A navegação usa o
+estado da aplicação. O hook `useResource` associa cada resultado às
+dependências da tela e cancela a consulta anterior quando elas mudam.
+O cliente centraliza Bearer, erros e reenvios. FastAPI valida os contratos
+com Pydantic, resolve a identidade e entrega cada operação ao módulo
+responsável. SQLAlchemy e Psycopg mantêm consultas parametrizadas no banco.
+O proxy permite chamadas relativas pelo navegador. A API local identifica
+o contrato como versão 0.8.0 em `/api/openapi.json`.
+
 ## 7. Tratamento e armazenamento da informação
+
+### Escolha do SGBD
+
+PostgreSQL atende ao requisito de integridade entre conta, idioma, erro,
+cartão e evento, oferece transações e consulta analítica e mantém o mesmo
+backup para dados relacionais e vetoriais. SQLite teria baixo custo inicial
+em um protótipo individual, mas exigiria outro desenho de servidor e de
+isolamento por linha para este MVP. Um banco documental poderia guardar
+notas flexíveis, mas os relacionamentos e restrições entre eventos
+precisariam de outra estratégia. JSONB cobre os campos semiestruturados
+necessários e pgvector evita sincronizar um segundo armazenamento.
 
 **Modelo conceitual.** O estudante tem inscrições em idiomas. Cada idioma oferece
 um catálogo com tópicos e pré-requisitos. O estudante produz registros privados,
@@ -151,15 +207,55 @@ erDiagram
   TOPICS ||--o{ RECOMMENDATIONS : orienta
   USER_LANGUAGES ||--o{ EXERCISE_ATTEMPTS : pratica
   TOPICS ||--o{ EXERCISE_ATTEMPTS : mede
+  AUTH_ATTEMPTS {
+    text bucket PK
+    integer attempts
+    timestamptz resets_at
+  }
 ```
 
 **Modelo lógico e classificação.** Catálogo, idiomas, competências, relações de
 pré-requisito e corpus são compartilhados. Notas, dificuldades, eventos,
 preferências e recomendações são dados pessoais confidenciais. Digests de
 sessão, credenciais e metadados de autenticação têm acesso restrito.
-`auth_attempts` guarda contadores técnicos por chave de limitação e fica fora
-do diagrama de relações de aprendizagem. As 25 tabelas de aplicação criadas pelas
+`auth_attempts` guarda contadores técnicos por chave de limitação e pode
+exercer sua função sem conta existente. As 25 tabelas de aplicação criadas pelas
 migrations incluem 13 sob RLS. O inventário exclui a versão interna do Alembic.
+
+### Dicionário das 25 tabelas
+
+Escopo privado indica dados de aluno ou autenticação. A coluna RLS informa
+onde a política por linha existe. Tabelas restritas de autenticação têm
+segregação por grants e role dedicada. PK é a chave primária e FK é a chave
+estrangeira. As restrições completas estão nas migrations.
+
+| Tabela | Campos e chaves principais | Propósito e vínculos | RLS |
+| --- | --- | --- | --- |
+| `users` | `id` PK, `email` único, `password_hash`, `created_at` | Identidade restrita, 1:N com sessões e inscrições. | — |
+| `auth_sessions` | `digest` PK, `owner_id` FK, `created_at`, `expires_at`, `revoked_at` | Sessão revogável de uma conta. | — |
+| `auth_attempts` | `bucket` PK, `attempts`, `resets_at` | Contagem operacional de tentativas por chave de limitação. | — |
+| `languages` | `code` PK, `name` | Catálogo compartilhado, 1:N com tópicos e inscrições. | — |
+| `user_languages` | PK `(owner_id, language_code)`, `initial_level`, `goal`, `enrolled_at` | Associação N:N entre estudantes e idiomas. | Sim |
+| `topics` | `id` PK, `language_code` FK, `slug`, `title`, `reference_level`, `illustrative` | Identidade curricular, com slug único por idioma. | — |
+| `topic_prerequisites` | PK `(language_code, topic_id, prerequisite_id)` | Associação N:N dirigida entre tópicos do mesmo idioma. | — |
+| `notes` | `id` PK, inscrição FK, `title`, `body`, `created_at` | Nota privada, origem opcional de cartões. | Sim |
+| `errors` | `id` PK, inscrição FK, `context`, `incorrect_answer`, `correction`, `source`, `classification`, `occurred_at` | Dificuldade privada, origem opcional de cartões. | Sim |
+| `error_topics` | PK `(owner_id, language_code, error_id, topic_id)` | Associação N:N entre dificuldade e tópico, preservando dono e idioma. | Sim |
+| `decks` | `id` PK, inscrição FK, `name`, `created_at` | Agrupa cartões. Nome único no escopo do estudante e idioma. | Sim |
+| `flashcards` | `id` PK, `deck_id` FK, `note_id` ou `error_id` opcionais, `front`, `back`, `origin`, `next_review_at`, `interval_days` | Guarda texto, proveniência e próxima data. A origem referenciada é exclusiva. | Sim |
+| `reviews` | PK `(owner_id, event_id)`, `flashcard_id` FK, `rating`, `reviewed_at`, `interval_days`, `next_review_at` | Histórico de avaliações de um cartão. | Sim |
+| `study_sessions` | `id` PK, inscrição FK, `source`, `activity`, `kind`, `duration_minutes`, `studied_at` | Sessões manuais internas, externas ou sem modalidade declarada. | Sim |
+| `competencies` | `code` PK, `name` | Catálogo de dimensões para classificar detalhes curriculares. | — |
+| `idempotent_requests` | PK `(owner_id, operation, request_key)`, hash da intenção e referência do recurso | Correlaciona a criação autenticada e seus reenvios. | Sim |
+| `linguistic_sources` | `code` PK, `metadata` JSONB | Obra referenciada por detalhes curriculares e documentos. | — |
+| `topic_details` | PK `(language_code, topic_id)`, fonte e competência FKs, `pilot_band`, `version`, `section_url`, `rule` | Detalhe editorial opcional de um tópico, com objetivo e exemplos. | — |
+| `knowledge_documents` | `id` PK, tópico e fonte FKs, `version`, `section`, `attribution`, `checksum` | Uma síntese por idioma, tópico e versão. | — |
+| `knowledge_chunks` | `id` PK, `document_id` FK, `position`, `body`, `checksum` | Trecho em ordem e com hash único no documento. | — |
+| `knowledge_embeddings` | PK `(model_key, chunk_id)`, `dimensions`, `embedding` | Vetor de trecho associado à identidade exata do modelo. | — |
+| `learning_preferences` | PK `(owner_id, language_code)`, `enabled`, `focus`, `interests` | Zero ou uma preferência por inscrição. | Sim |
+| `topic_memory` | PK `(owner_id, language_code, topic_id)`, `origin`, `state`, `evidence`, `updated_at` | Estado, evidência resumida ou marca de exclusão por estudante, idioma e tópico. | Sim |
+| `recommendations` | `id` PK, inscrição e tópico FKs, `kind`, `status`, `signature`, `reason`, `evidence` | Histórico do plano e unicidade da assinatura no escopo do estudante e idioma. | Sim |
+| `exercise_attempts` | PK `(owner_id, event_id)`, inscrição e tópico FKs, `exercise_code`, `choice`, `correct`, `answered_at` | Resposta registrada a uma questão autoral vinculada ao tópico. | Sim |
 
 **Modelo físico.** Chaves únicas preservam inscrição por idioma, vínculo
 erro–tópico, eventos de revisão e tentativa e identificadores de criação.
@@ -206,6 +302,38 @@ Os indicadores totalizam eventos na janela, agrupam erros por tema e classificam
 sessões pela origem informada. [Consultas no código](../backend/app/progress.py) ·
 [Planos iniciais](evidence/etapa-03.md) · [Teste final](evidence/etapa-09.md).
 
+O histórico e os totais usam início inclusivo e fim exclusivo. O período
+padrão do progresso é de 30 dias. Esta consulta do módulo de progresso
+mostra por que minutos e número de sessões são indicadores diferentes.
+
+```sql
+SELECT source, count(*) AS sessions, sum(duration_minutes) AS total_minutes
+FROM app.study_sessions
+WHERE owner_id = :owner_id AND language_code = :language_code
+  AND studied_at >= :start_at AND studied_at < :end_at
+GROUP BY source
+ORDER BY sessions DESC, source
+LIMIT :limit;
+```
+
+O índice `errors_owner_language_date_idx` apoia a seleção por proprietário,
+idioma e data. Fila, listagem por baralho e referência de histórico têm
+índices próprios. O planejador escolhe o caminho segundo os dados e as
+estatísticas. Em uma fixture de 1.600 erros históricos, a Etapa 03
+observou uso do índice na consulta filtrada. A Etapa 09 voltou a observar
+o índice em erros por tópico e recorrências, com varredura sequencial em
+consultas pequenas de revisões e cartões a vencer. Faltam ensaios de carga
+para extrapolar desempenho.
+
+Na revisão de cartão, o bloqueio de linha serializa mudanças concorrentes
+na agenda. Evento e agenda permanecem na mesma transação. Nas criações com
+`Idempotency-Key`, um reenvio concorrente é resolvido pela unicidade
+da chave no escopo da conta e operação. O fingerprint distingue a mesma
+intenção de um corpo divergente. Chaves compostas impedem vínculos de
+outro dono ou idioma mesmo abaixo da API. `RESTRICT` mantém o histórico
+quando ainda existem vínculos. [Regras do MVP](requirements/regras-mvp.md) ·
+[Consultas e índices](architecture/consultas.md).
+
 **Persistência semântica e recuperação.** `knowledge_documents` preserva
 versão, seção, fonte, idioma e integridade. Os vetores vinculam-se ao trecho e
 à identidade do modelo. A recuperação aplica filtros relacionais antes de
@@ -219,12 +347,44 @@ e verificar a API do destino. [Dicionário e modelo](architecture/modelo-dados.m
 
 O currículo piloto contém 25 tópicos, com faixas provisórias A1–A2. O
 importador valida referências, pré-requisitos, ciclos e duplicatas, preserva
-identificadores históricos e prepara 25 documentos e vetores para a versão
-testada. O corpus usa sínteses redigidas para o projeto e mantém atribuição à
+identificadores históricos. A ingestão usa o currículo curado para preparar
+25 documentos e vetores na versão testada. O corpus usa sínteses redigidas
+para o projeto e mantém atribuição à
 Grimm Grammar de Zsuzsanna Abrams, no COERLL. A ficha da instituição indica
 CC BY, sem informar versão. O modelo de embeddings usa 1.024 dimensões nos
 ensaios. Busca textual nativa serviu à comparação e complementa marcadores
 curados no laboratório de escrita.
+
+### Proveniência e recuperação
+
+A faixa curricular ajuda a ordenar a prática. Os descritores do CEFR orientam
+a curadoria, e o nível autodeclarado vem do estudante. O conjunto didático
+organiza objetivos, regras, exemplos, competências e pré-requisitos. Cada
+síntese da Grimm Grammar traz seção, URL, atribuição, estado editorial e
+versão. A ingestão usa hashes de conteúdo, reaproveita trechos já cadastrados
+e separa vetores por identidade do modelo. O piloto gerou um trecho por regra.
+O corpus compartilhado tem escrita administrativa. Registros de alunos
+permanecem em tabelas protegidas. [Catálogo e fontes](../data/curriculum/README.md).
+
+O recuperador aplica idioma, versão e, quando informados, tópico e fonte.
+Ele compara embeddings compatíveis pela distância cosseno, que corresponde
+a um menos a similaridade cosseno. A consulta padrão do tutor usa até quatro
+trechos com distância de até 0,62. A escrita pode reunir até seis candidatos
+de frases distintas, alternando posições e deduplicando por trecho.
+A busca textual usa termos e ranking do PostgreSQL. Foi comparada
+independentemente no benchmark. Na escrita, marcadores gramaticais curados
+complementam os resultados vetoriais com busca textual direcionada. O tutor
+usa recuperação vetorial por padrão.
+
+Na seleção dos modelos, o embedding de 0,6B foi escolhido pelo tamanho local
+de 639 MB e pelo resultado de recuperação nas consultas em português e alemão.
+O Qwen3 4B quantizado em Q4_K_M ocupa cerca de 2,5 GB e foi ensaiado em CPU.
+O overlay usa janela de 4.096 tokens com processamento local. A geração usa
+temperatura zero, esquema JSON e raciocínio desativado nas chamadas
+documentadas. As alternativas E5, Qwen3 1,7B e 8B foram discutidas sem
+comparativo experimental. [Modelos, recursos e licenças](evidence/etapa-05.md#modelos-e-hardware).
+
+### Geração e validação
 
 A API autentica o estudante, delimita o idioma e resolve o contexto permitido.
 O tutor envia pergunta e trechos ao Ollama, que gera a explicação com Qwen3 4B.
@@ -233,6 +393,17 @@ Citação válida comprova a origem do trecho. A correção linguística requer
 conferência. O laboratório segmenta a entrada de até 480 caracteres, recupera
 em lote e oferece até cinco sugestões ancoradas no texto. O original fica
 preservado. A prévia aplica somente mudanças localizáveis e fundamentadas.
+
+Quando o estudante vincula uma nota ou dificuldade, a API confirma a
+propriedade antes de compor o prompt. O histórico recente depende de
+autorização explícita da interface. Uma referência devolvida pelo modelo
+passa pela lista de trechos recuperados. Ausência de evidência gera uma
+resposta específica. Falha do runtime retorna indisponibilidade, com
+alternativa manual na interface. Na escrita, sugestões ambíguas no texto,
+sobrepostas ou sem referência válida são descartadas antes de montar a prévia.
+As categorias distinguem gramática, estilo e interpretação incerta.
+
+### Aprendizagem adaptativa
 
 - **Revisão espaçada.** Se `d` é o intervalo anterior em dias, `again` agenda 1,
   `hard` agenda `max(1,d)`, `good` começa em 3 ou usa `min(90,2d)`, e `easy`
@@ -251,6 +422,32 @@ preservado. A prévia aplica somente mudanças localizáveis e fundamentadas.
   e `weil`. O LLM pode sugerir classificação e tópico, sujeitos a validação
   e confirmação. As 17 questões autorais têm correção determinística.
 
+A ação autenticada encaminha uma intenção tipada a gramática, diagnóstico,
+revisão, prática ou planejamento. Em planejamento, tópicos excluídos
+ficam de fora. Cartões vencidos produzem uma opção de revisão. Para estudo
+ou prática nova são considerados pré-requisitos em consolidação ou
+consistentes, tópico piloto elegível e evidência atual. A ordenação
+decrescente é lexicográfica:
+
+```text
+(prioridade do formato, erros + contraprovas, termos em comum,
+ coincidência com a faixa autodeclarada, cartões vencidos)
+```
+
+Na preferência por revisão ou prática, o formato desejado recebe 2, o
+outro recebe 1 e estudo recebe 0. No modo equilibrado, revisão e prática
+recebem 2. Os termos em comum vêm da interseção normalizada de palavras
+com pelo menos quatro letras entre meta/interesses e título/objetivo.
+A confirmação grava uma recomendação com assinatura. Ignorar uma proposta
+retira a combinação de tópico e tipo da fila futura daquele idioma. A
+tentativa registra a opção e o resultado, dando prioridade à questão
+ainda sem tentativa e depois à menos recentemente respondida.
+
+Na Etapa 06 e novamente na 09, duas contas fictícias receberam planos
+diferentes, um sobre dativo depois de `mit` e outro sobre a ordem verbal
+com `weil`. A decisão observada decorreu do histórico e das regras,
+enquanto a explicação do tutor usou inferência local.
+
 RAG condiciona a resposta a trechos recuperados. A memória individual guarda
 resumos e preferências no PostgreSQL. Os pesos do modelo permanecem fixos.
 Esses mecanismos não realizam fine-tuning ou estimativa CEFR. [Curadoria e
@@ -268,6 +465,21 @@ fluxos de estudo e contratos. As rotas autenticadas incluem
 essas operações existentes. A paleta Rose Quartz Evening usa creme e branco
 como base e bordô nas ações e navegação. [Contratos HTTP](architecture/api.md) ·
 [Identidade visual](architecture/identidade-visual.md).
+
+| Tela ou fluxo | Comportamento e origem dos dados |
+| --- | --- |
+| Cadastro, login e perfil | `/api/auth/*` e `/api/me` emitem e resolvem a sessão. O seletor recupera inscrições. |
+| Visão geral, idiomas e biblioteca | `/api/study-languages`, `/api/curriculum`, `/api/progress` e rotas adaptativas reúnem meta, tópicos, contagens e plano. |
+| Caderno e dificuldades | `/api/notes` e `/api/errors` carregam dados próprios. Associação de tópico e reclassificação são operações explícitas. |
+| Flashcards e revisão | `/api/decks`, `/api/flashcards`, `/api/review-queue` e `/api/reviews` apresentam agenda e histórico confirmados pelo banco. |
+| Progresso e sessão de estudo | `/api/progress` deriva agregados por período de notas, erros, cartões, eventos e sessões. `/api/study-sessions` mantém a origem declarada da atividade. |
+| Tutor, Companion e escrita | Tutor chama `/api/tutor`. O Companion substitui a extensão no MVP e reaproveita tutor, diagnóstico e gravação. O laboratório usa `/api/writing/review`; texto permanece na interface até o estudante confirmar uma gravação. |
+| Perfil adaptativo, plano e exercício | Rotas `/api/adaptive/{language_code}/...` consultam evidências, configuram preferências e registram tentativas. |
+
+A identidade usa tons claros como superfície, bordô para ação e acentos
+para distinguir estados. A navegação adapta-se a telas estreitas e os
+fluxos exercitados preservam foco, teclado e rótulos acessíveis.
+As capturas mostram as versões das etapas indicadas nas legendas.
 
 ![Visão geral executada no Chromium, Etapa 04.1](evidence/screenshots/etapa-04-1-paleta/dashboard-1440.png)
 
@@ -305,6 +517,15 @@ medem recuperação de fixtures e não estabelecem essas metas em produção.
 [Matriz das 20 questões](security/20-questoes.md) ·
 [Políticas de autorização](security/autorizacao-rls.md).
 
+| Fronteira | Controle |
+| --- | --- |
+| Credencial de estudante | Argon2id com custo de tempo 3, memória de 65.536 KiB e paralelismo 2. Sessão aleatória armazenada como digest, revogável e com validade de oito horas. Limitação de tentativas e resposta HTTP 429. |
+| Separação de privilégios | `linguahub_admin` inicializa e recupera. `linguahub_migrator` aplica schema e cargas. `linguahub_auth` atende às funções de sessão. `linguahub_app` opera sob grants e RLS, sem bypass de política. |
+| Acesso entre contas | API resolve o dono da sessão, define o digest apenas na transação e filtra o recurso. As chaves compostas asseguram que vínculos respeitem conta e idioma. |
+| Entradas de API e do modelo | Schemas tipados, limites, consultas vinculadas a parâmetros e fontes do RAG tratadas como conteúdo. Citação e proposta de escrita passam por validação estrutural. A defesa contra instruções maliciosas cobre padrões explícitos e os cenários ensaiados. |
+| Exposição de dados | Banco e Ollama em redes internas; credenciais, relatórios privados, caches, pesos e dumps fora do Git. Logs de aplicação registram tipo de evento, estado e identificação da requisição. |
+| Falha operacional | Backup lógico testado em destino separado, com checagem de recuperação. A proteção no host, a revogação pós-restore e processos de retenção exigem definição para dados reais. |
+
 ## 11. Metodologia de validação e resultados
 
 Os ensaios usam contas fictícias, PostgreSQL real, projetos Compose
@@ -323,38 +544,60 @@ fixtures e tempos próprios.
 
 [Resultados e comandos da auditoria final](evidence/etapa-09.md).
 
+### Leitura das métricas da Etapa 09
+
+| Indicador | Procedimento e resultado | Como interpretar |
+| --- | --- | --- |
+| Recuperação textual e vetorial | 12 consultas fictícias, das quais dez com referência esperada. Ambas obtiveram Recall@4 de 1,00. MRR@4 de 0,95 na textual e 1,00 na vetorial. | Recall@4 mede a presença da fonte esperada nas quatro primeiras posições nos casos relevantes. MRR@4 é a média do inverso da posição da primeira fonte relevante. |
+| Fora de escopo | Entre duas consultas, a busca vetorial ficou sem candidatos em 2/2, e a textual em 0/2. | São dois casos curados. Recuperar candidato e decidir responder são etapas diferentes. |
+| Latências | Mediana de recuperação de 1,4 ms textual e 65,4 ms vetorial. A geração, medida separadamente, levou 19,10 s no exemplo de tutor e 27,99 s no laboratório. | Medidas locais. As duas gerações são observações pontuais. |
+| Unidade, API e integração | 27 testes unitários. Jornadas com duas contas, migrations, chave divergente, concorrência, RLS, citação e operação manual com IA indisponível. | Contagens de suítes e verificações de jornada têm granularidades próprias. |
+| Navegador e responsividade | 13 grupos com Chromium, de 320 a 1440 px. Incluíram fluxos de teclado, sessão, reenvio e persistência. | A automação em Windows documenta as interações exercitadas. |
+| Qualidade e segurança | Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, build e Gitleaks aprovados. pip-audit e npm audit sem descobertas na execução. | Resultado datado de análise automatizada e seus escopos. |
+| Recuperação | 15,21 s até API e RLS da fixture de aprendizagem, 16,64 s na fixture adaptativa, 6,58 s na comparação do corpus e vetores. | Cada medida tem volume, fixture e ponto de parada próprios. |
+
+A Etapa 09.1 se limitou à verificação da documentação, à reprodução dirigida
+da instalação e ao procedimento de publicação. As métricas acima continuam
+atribuídas à auditoria original. [Evidências da Etapa 09.1](evidence/etapa-09-1.md).
+
 ## 12. Histórico de desenvolvimento
 
-| Etapa | Entrega e decisão | Evidência |
+| Etapa | Objetivo, entrega e decisão | Questão enfrentada e encaminhamento |
 | --- | --- | --- |
-| 01 | Compose, rede privada, bootstrap, pgvector e backup | [01](evidence/etapa-01.md) |
-| 02 | Jornada de dados, chaves compostas e RLS | [02](evidence/etapa-02.md) |
-| 03 | Contratos do backend, idempotência e evolução do MVP | [03](evidence/etapa-03.md) |
-| 04 | Frontend de estudo ligado à API | [04](evidence/etapa-04.md) |
-| 04.1 | Refinamento visual, responsividade e teclado | [04.1](evidence/etapa-04-1.md) |
-| 05 | Currículo, corpus vetorial e tutor local | [05](evidence/etapa-05.md) |
-| 06 | Memória individual, diagnóstico, prática e plano | [06](evidence/etapa-06.md) |
-| 07 | Companion interno no lugar da extensão nesta entrega | [07](evidence/etapa-07.md) |
-| 08 | Laboratório textual com fontes e confirmação | [08](evidence/etapa-08.md) |
-| 09 | Auditoria dirigida, evidências consolidadas e demonstração | [09](evidence/etapa-09.md) |
+| 01 | Reproduzir a infraestrutura com Compose, rede privada, bootstrap, pgvector e backup. | Adequação do tipo de ambiente Vite e smoke que passou a verificar a rejeição de senha e o bloqueio de rede. [01](evidence/etapa-01.md) |
+| 02 | Modelar a jornada do aluno com chaves compostas, autenticação e RLS. | A revisão de privilégios motivou credencial própria de autenticação. Casos descartáveis comprovaram bloqueio de vínculo cruzado. [02](evidence/etapa-02.md) |
+| 03 | Consolidar contratos HTTP, indicadores, reenvios e operações de estudo. | Consultas estáticas sinalizadas pelo Bandit passaram a usar composição SQLAlchemy. A migration preservou a duração das sessões antigas. [03](evidence/etapa-03.md) |
+| 04 | Construir a interface de estudo ligada à API. | Verificações automatizadas foram ajustadas aos rótulos reais, preservando os contratos. [04](evidence/etapa-04.md) |
+| 04.1 | Refinar hierarquia visual, telas estreitas e navegação com teclado. | O ajuste tratou estados visuais, ancorou o gráfico em dados reais e ampliou a verificação para WebKit no Windows. [04.1](evidence/etapa-04-1.md) |
+| 05 | Curar o currículo, indexar um corpus e oferecer tutor local. | Recuperação e correção gramatical foram avaliadas separadamente. Citações válidas coexistiram com respostas que exigiam revisão. [05](evidence/etapa-05.md) |
+| 06 | Introduzir memória individual, diagnóstico, prática e plano. | A saída de classificação inconsistente retornou à regra local. O estudante ganhou controle sobre inferências e preferências. [06](evidence/etapa-06.md) |
+| 07 | Oferecer o Companion interno como consulta rápida. | O fluxo preservou operações manuais durante a indisponibilidade da IA. Ajuste pontual de seletor permitiu conferir o cenário offline. [07](evidence/etapa-07.md) |
+| 08 | Revisar escrita com fontes e confirmar cada gravação. | O primeiro ensaio omitiu ordem verbal em oração subordinada. A recuperação por frases e a verificação de âncoras cobriram o exemplo revisto. [08](evidence/etapa-08.md) |
+| 09 | Auditar jornadas, IA e restauração; consolidar evidências. | Ensaios em projetos descartáveis confirmaram o funcionamento local. Pendências de implantação e pedagogia foram registradas. [09](evidence/etapa-09.md) |
+| 09.1 | Consolidar o material, conferir instalação independente e preparar a publicação acadêmica. | A divergência do provisionamento foi resolvida distinguindo bootstrap de volume vazio e manutenção de volume antigo. [09.1](evidence/etapa-09-1.md) |
 
 ## 13. Instalação, reprodução e repositório
 
-Repositório privado `KaiFlame/linguahub`. A entrega está na branch local
-`codex/etapa-09-final`. O código auditado parte do commit `53ff3cc`.
-O commit de entrega, que contém este relatório, é identificado com
-`git rev-parse --short codex/etapa-09-final`.
+Repositório privado [KaiFlame/linguahub](https://github.com/KaiFlame/linguahub).
+A referência de entrega é a [branch codex/etapa-09-final](https://github.com/KaiFlame/linguahub/tree/codex/etapa-09-final).
+O código auditado é `53ff3cc` e a auditoria foi registrada em `6ea3443`.
+O commit que contém este relatório é obtido com `git rev-parse HEAD`
+no checkout da branch de entrega.
 
 ```bash
-git switch codex/etapa-09-final
+git clone --branch codex/etapa-09-final https://github.com/KaiFlame/linguahub.git
+cd linguahub
 python scripts/setup_env.py
 docker compose config --quiet
 docker compose up -d --wait database
-python scripts/provision_auth.py
 docker compose run --rm --build migrate
 python -c "from pathlib import Path; import subprocess; subprocess.run(['docker','compose','run','--rm','-T','migrate','python','-m','app.curriculum_import'], input=Path('data/curriculum/de-a1-a2.json').read_bytes(), check=True)"
 docker compose up -d --build --wait
 ```
+
+Em volume vazio, o bootstrap já cria a role de autenticação. Reserve
+`python scripts/provision_auth.py` para um volume legado que precise desse
+provisionamento. [Guia de instalação](../README.md#instalação).
 
 Para ativar a IA, prepare o volume externo `linguahub-rag-models` com os pesos
 fixados conforme a Etapa 05 quando ainda estiver vazio. Reutilize o volume
