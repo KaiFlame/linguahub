@@ -293,7 +293,7 @@ export default function Progress({
         )}
       </form>
       {notice && (
-        <div className="notice" role="status">
+        <div className="notice notice-success" role="status">
           {notice}
         </div>
       )}

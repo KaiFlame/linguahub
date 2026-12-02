@@ -370,7 +370,10 @@ function ErrorEditor({
           </form>
         )}
       </section>
-      <div role="status" className={feedback ? "notebook-feedback" : "sr-only"}>
+      <div
+        role="status"
+        className={feedback ? "notice notice-success" : "sr-only"}
+      >
         {feedback}
       </div>
       {write.error ? <ErrorNotice error={write.error} /> : null}

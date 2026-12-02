@@ -45,6 +45,26 @@ Azul de marcação `#567E9C` é aplicado às barras, com contraste de 4,32:1
 sobre branco. Os valores usam texto azul escuro. A cor institucional continua
 nas ações principais e no foco. [WCAG 2.2, contraste mínimo](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
 
+Nos atalhos, as superfícies brancas dão precedência à ação principal de
+revisão. Os acentos aparecem nos ícones e ganham área no hover. As abas e a
+navegação selecionadas usam um traço além do preenchimento. O SVG usa o coral
+institucional `#FC8F8F`, e o gráfico usa um realce translúcido para preservar
+as linhas de referência sob o dia selecionado.
+
+| Estado ou elemento | Tokens | Contraste sRGB |
+| --- | --- | --- |
+| Limite dos campos em branco | `--outline` `#947178` e `--surface` | 4,29:1 |
+| Limite dos campos em creme | `--outline` e `--cream` | 4,20:1 |
+| Limite dos campos em rosa suave | `--outline` e `--rose` | 3,64:1 |
+| Erro e resposta incorreta | `--error` `#8B283A` e `--error-bg` `#FBECEE` | 7,45:1 |
+| Confirmação e correção | `--success` `#315A42` e `--success-bg` `#EDF6EE` | 7,12:1 |
+
+Confirmar uma ação usa verde e uma mensagem explícita. Erros usam vinho,
+rótulo e traço lateral nos alertas. Mensagens informativas usam creme.
+Os contornos de cartões têm função decorativa. As bordas dos campos e os
+indicadores de seleção foram medidos como elementos de interface.
+[WCAG 2.2, contraste não textual](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
+
 ## Componentes e estados
 
 - A pilha tipográfica usa fontes de sistema, com hierarquia de títulos, texto corrente e metadados. Tamanhos usam `rem` ou escalas fluidas. A interface funciona sem buscar fontes na rede.

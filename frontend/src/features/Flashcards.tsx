@@ -1023,7 +1023,8 @@ export default function Flashcards({
             type="button"
             key={item.id}
             id={tabId + "-" + item.id}
-            className={"tab" + (tab === item.id ? " active" : "")}
+            className="tab"
+            data-tone={item.id === "queue" ? "review" : undefined}
             role="tab"
             aria-selected={tab === item.id}
             aria-controls={tabId + "-panel"}
@@ -1036,7 +1037,7 @@ export default function Flashcards({
         ))}
       </div>
       {notice && (
-        <p className="flashcards-notice" role="status">
+        <p className="notice notice-success flashcards-notice" role="status">
           <Check size={17} aria-hidden="true" />
           {notice}
         </p>

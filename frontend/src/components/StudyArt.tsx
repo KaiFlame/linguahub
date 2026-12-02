@@ -14,7 +14,7 @@ export function StudyArt({ code = "de" }: { code?: string }) {
         d="M141-9h319v280H207c-58-35-102-68-91-116 9-48-54-74-27-115 13-19 35-30 52-49Z"
       />
       <path
-        fill="var(--hero-soft)"
+        fill="var(--coral)"
         d="M305-9h155v280h-88c-3-51-79-34-94-87-10-36 20-54 4-80-17-28-87-36-55-80 17-21 52-25 78-33Z"
       />
       <path

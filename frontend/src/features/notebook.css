@@ -127,6 +127,7 @@
 .notebook-comparison > div {
   padding: 0.625rem 0.75rem;
   border-radius: 0.65rem;
+  border: 1px solid transparent;
 }
 
 .notebook-comparison dt {
@@ -143,15 +144,14 @@
 }
 
 .notebook-incorrect {
-  color: var(--wine);
-  background: var(--rose);
+  color: var(--error);
+  background: var(--error-bg);
 }
 
 .notebook-correction {
-  color: var(--text);
-  background: var(--cream);
-  outline: 1px solid var(--line);
-  outline-offset: -1px;
+  color: var(--success);
+  background: var(--success-bg);
+  border-color: var(--success-line);
 }
 
 .notebook-context-preview {
@@ -240,14 +240,7 @@
 }
 
 .notebook-delete-link {
-  color: var(--wine);
-}
-
-.notebook-feedback {
-  padding: 0.7rem 0.9rem;
-  color: var(--wine);
-  background: var(--rose);
-  border-radius: 0.65rem;
+  color: var(--error);
 }
 
 .notebook-topic-editor {

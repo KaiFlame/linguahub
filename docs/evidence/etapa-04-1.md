@@ -114,3 +114,22 @@ ficou sem confirmação, por isso não houve disparo hospedado.
 Antes da Etapa 05, recomenda-se fazer a demonstração com uma pessoa, validar o
 fluxo em Safari real e repetir a navegação com leitor de tela. A entrega da
 Etapa 04.1 fornece o ponto de partida visual e funcional para essa revisão.
+
+## Ajuste fino de paleta e estados
+
+Na revisão da Etapa 04.1, a cor saiu do fundo dos atalhos e passou aos ícones.
+A ação principal ganhou destaque, com um verde mais leve no painel da fila.
+Abas e navegação agora têm traço de seleção. Os campos receberam contorno de
+maior contraste. As confirmações e a correção de respostas aparecem em verde,
+com seus rótulos. A escala do gráfico foi alinhada às linhas de referência e
+as três abas de flashcards passaram a caber na mesma linha em telas estreitas.
+
+O cálculo sRGB verificou 12 pares de texto e elementos de interface nos
+tokens atuais. O menor contraste dos contornos medidos foi 3,64:1. Os 13
+grupos de verificações da interface passaram novamente em Chrome
+158.0.8127.37 e WebKit 26.5 no Windows, nas seis larguras do roteiro. Lint,
+formatação, tipagem e build passaram. As capturas abaixo foram feitas no
+Chrome com dados fictícios. [Tokens e relações medidas](../architecture/identidade-visual.md#acentos-complementares).
+
+- [Visão geral no desktop](screenshots/etapa-04-1-paleta/dashboard-1440.png) · [Visão geral no celular](screenshots/etapa-04-1-paleta/dashboard-390.png)
+- [Seleção e escala do gráfico](screenshots/etapa-04-1-paleta/grafico-interativo-390.png) · [Abas e cartão criado](screenshots/etapa-04-1-paleta/05-flashcards-390.png) · [Resposta incorreta, correção e confirmação](screenshots/etapa-04-1-paleta/04-erro-390.png)

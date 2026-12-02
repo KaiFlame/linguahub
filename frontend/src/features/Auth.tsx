@@ -121,7 +121,10 @@ export default function Auth({
             </button>
           </div>
           {(message || notice) && (
-            <div className="notice" role="status">
+            <div
+              className={message ? "notice notice-success" : "notice"}
+              role="status"
+            >
               {message || notice}
             </div>
           )}

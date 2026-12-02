@@ -128,7 +128,10 @@ export default function Notebook({
           </button>
         ))}
       </div>
-      <div role="status" className={feedback ? "notebook-feedback" : "sr-only"}>
+      <div
+        role="status"
+        className={feedback ? "notice notice-success" : "sr-only"}
+      >
         {feedback}
       </div>
       <section
