@@ -2,13 +2,13 @@
 
 O LinguaHub é um projeto de Engenharia da Computação da FACAMP para a disciplina de Tratamento e Armazenamento da Informação. A proposta é reunir registros de estudo de idiomas, organizar um currículo consultável e apoiar o estudante com revisão e explicações fundamentadas.
 
-A **Etapa 03** consolida a API do MVP sobre PostgreSQL. A jornada inclui conta, idioma e meta, caderno, erros, baralhos, flashcards, revisões, sessões manuais e progresso. A API oferece filtros, reenvio seguro de criações e contratos para a futura interface React. A página técnica da Etapa 01 continua disponível.
+A **Etapa 04** entrega o espaço de estudos em React. A interface conecta Visão geral, Meus idiomas, Caderno e dificuldades, Flashcards e Progresso à API FastAPI e ao PostgreSQL. O alemão é o idioma piloto, com tópicos ilustrativos e nível de referência em aberto. A paleta Rose Quartz Evening orienta a identidade desta versão. [Arquitetura e identidade](docs/architecture/ambiente.md) · [Evidências da Etapa 04](docs/evidence/etapa-04.md).
 
 ## Arquitetura e ferramentas
 
 | Serviço | Escolha | Função |
 | --- | --- | --- |
-| Frontend | Node.js 22, React 19, Vite 8 e TypeScript 6 | Página técnica e proxy de desenvolvimento para a API |
+| Frontend | Node.js 22, React 19, Vite 8 e TypeScript 6 | Interface de estudo, sessão em memória e proxy de desenvolvimento para a API |
 | API | Python 3.11, FastAPI, Pydantic, SQLAlchemy e Psycopg 3 | Backend preparado como monólito modular, com conexão autenticada ao banco |
 | Banco | PostgreSQL 17 e pgvector 0.8.7 | Persistência relacional e suporte a vetores no mesmo SGBD |
 | Migrações | Alembic | Evolução versionada sob identidade própria |
@@ -29,7 +29,7 @@ O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engi
 1. Clone o [repositório privado](https://github.com/KaiFlame/linguahub) com uma conta autorizada.
 
    ```bash
-   git clone --branch feat/etapa-03-backend https://github.com/KaiFlame/linguahub.git
+   git clone --branch feat/etapa-04-frontend https://github.com/KaiFlame/linguahub.git
    cd linguahub
    ```
 
@@ -54,7 +54,7 @@ O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engi
 
    | Endereço padrão | Serviço |
    | --- | --- |
-   | `http://127.0.0.1:5173` | Página técnica do frontend |
+   | `http://127.0.0.1:5173` | Aplicação LinguaHub |
    | `http://127.0.0.1:8000/api/health` | Saúde da API: HTTP 200 com banco acessível, HTTP 503 quando indisponível |
    | `http://127.0.0.1:8000/api/openapi.json` | Contrato da API e modelos de requisição |
    | `database:5432` | PostgreSQL na rede interna do Compose |
@@ -71,6 +71,30 @@ O uso educacional no Docker Desktop segue os termos de sua licença. Docker Engi
 
    O Watch é opcional. Execute-o em um terminal durante a edição do código. Ele sincroniza os fontes no container, e Vite e Uvicorn recarregam os serviços. Ao alterar dependências, atualize o lockfile e reconstrua a imagem. O comando `down` preserva o volume do banco.
 
+## Demonstração local
+
+Use um banco descartável para a apresentação. Com o ambiente em execução, rode
+`python scripts/demo_data.py` para preparar duas contas fictícias com inscrição
+em alemão. As credenciais ficam no arquivo local ignorado
+`.secrets/etapa-02-demo.json`. Mantenha esse arquivo fora da apresentação. Para
+demonstrar o primeiro acesso, cadastre uma conta fictícia nova pela interface e
+conclua o onboarding com nível autodeclarado e objetivo.
+
+1. Entre no LinguaHub e selecione **Alemão** no seletor de idioma.
+2. Em **Caderno e dificuldades**, registre uma dificuldade de demonstração. Por
+   exemplo, no contexto de uso de *mit*, registre `den Zug` como resposta e
+   `dem Zug` como correção. Associe o tópico correspondente se ele estiver disponível.
+3. Abra a dificuldade e escolha **Criar flashcard**. Se o idioma ainda estiver
+   sem baralhos, crie um para guardar o cartão.
+4. Em **Para revisar**, inicie a revisão, revele a resposta e registre a
+   avaliação. O servidor calcula a próxima data.
+5. Abra **Progresso** para conferir o registro e a avaliação nas contagens e
+   no histórico. As contagens descrevem atividades registradas.
+
+O Bearer fica somente em memória. Recarregar a página, encerrar a sessão ou
+atingir sua validade volta ao login. Após entrar novamente, a aplicação consulta
+os dados persistidos. [Contrato HTTP](docs/architecture/api.md).
+
 ## Verificações
 
 Execute o smoke de infraestrutura com o Docker em execução. O teste usa portas alocadas pelo Docker, senhas temporárias, projetos próprios e um único registro fictício. Ele verifica frontend e API, migrações, rede, permissões, pgvector, persistência e backup/restore. Os recursos descartáveis do teste são removidos ao final.
@@ -80,7 +104,22 @@ python scripts/smoke.py
 python scripts/verify_learning.py
 ```
 
-O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo valida o MVP da revisão 0004 em projetos descartáveis, com dois estudantes, filtros, reenvios concorrentes, RLS, EXPLAIN e backup/restore. Para a integração React, use caminhos relativos `/api` pelo proxy Vite. Gere um UUID por intenção nos POSTs que aceitam `Idempotency-Key` e preserve o `event_id` ao reenviar uma revisão. Consulte os [endpoints e a demonstração](docs/architecture/api.md), o [modelo relacional](docs/architecture/modelo-dados.md) e o [recorte acadêmico](docs/requirements/etapa-02.md).
+O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo valida o MVP da revisão 0004 em projetos descartáveis, com dois estudantes, filtros, reenvios concorrentes, RLS, EXPLAIN e backup/restore. O navegador usa caminhos relativos `/api` pelo proxy Vite. Os formulários reaproveitam a chave de criação em reenvios da mesma intenção e mantêm o `event_id` ao tentar enviar novamente uma avaliação. [Endpoints](docs/architecture/api.md) · [Modelo relacional](docs/architecture/modelo-dados.md) · [Recorte acadêmico](docs/requirements/etapa-02.md).
+
+Para validar a interface no Chromium, disponibilize o módulo `playwright` no
+ambiente de teste e um navegador compatível. Use `LINGUAHUB_PLAYWRIGHT_DIR` para
+indicar a pasta do módulo se ele estiver fora da resolução padrão do Node. O
+script usa o Chromium instalado pelo Playwright ou o executável indicado em
+`LINGUAHUB_BROWSER_PATH`, por exemplo uma instalação local do Chrome.
+
+```bash
+python scripts/verify_frontend.py
+```
+
+O teste sobe um projeto Compose descartável com portas dinâmicas, aplica as
+migrações, cadastra contas fictícias e grava capturas em
+`docs/evidence/local/etapa-04/`. Use `--screenshots <pasta>` para trocar o destino.
+O volume de demonstração é removido ao final. [Roteiro e resultados](docs/evidence/etapa-04.md).
 
 Para rodar as verificações nativas do backend, instale **uv 0.13.10** e use Python **3.11**. A partir da raiz:
 
@@ -138,7 +177,8 @@ de retenção e recuperação. O acesso remoto e a hospedagem definitiva continu
 pendentes. Os manifestos incluem AMD64 e ARM64. Faltam execuções no macOS Intel,
 Apple Silicon e Windows 10.
 
-Antes da próxima etapa, apresente o modelo, as consultas e o teste entre contas
-no Checkpoint 3 e confirme o recorte acadêmico. A Etapa 04 pode integrar a
-primeira interface à API validada. [Autorização no banco](docs/security/autorizacao-rls.md) ·
+A apresentação da Etapa 04 pode partir do Checkpoint 4, com o fluxo entre telas,
+API e banco e a comparação das duas contas fictícias. Tutor IA, RAG, extensão,
+integrações externas, OCR, escrita e pronúncia permanecem no roadmap.
+[Autorização no banco](docs/security/autorizacao-rls.md) ·
 [Regras do MVP](docs/requirements/regras-mvp.md).
