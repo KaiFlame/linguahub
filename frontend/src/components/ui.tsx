@@ -16,9 +16,17 @@ export function Dialog({
   const titleId = useId();
   useEffect(() => {
     const element = dialog.current;
+    const trigger = document.activeElement;
     element?.showModal();
     return () => {
       element?.close();
+      if (
+        document.activeElement === document.body &&
+        trigger instanceof HTMLElement &&
+        trigger.isConnected
+      ) {
+        trigger.focus({ preventScroll: true });
+      }
     };
   }, []);
 

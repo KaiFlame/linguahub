@@ -310,24 +310,28 @@ export default function Progress({
                 label: "Atividades realizadas",
                 value: count(data.summary.activities.total),
                 Icon: TrendingUp,
+                tone: "study",
               },
               {
                 label: "Sessões registradas",
                 value: count(data.summary.activities.sessions),
                 Icon: CalendarDays,
+                tone: "study",
               },
               {
                 label: "Tempo registrado",
                 value: `${count(data.sessions.reduce((sum, item) => sum + item.duration_minutes, 0))} min`,
                 Icon: Clock3,
+                tone: "study",
               },
               {
                 label: "Revisões",
                 value: count(data.summary.activities.reviews),
                 Icon: Layers3,
+                tone: "review",
               },
-            ].map(({ label, value, Icon }) => (
-              <div className="metric panel" key={label}>
+            ].map(({ label, value, Icon, tone }) => (
+              <div className="metric panel" key={label} data-tone={tone}>
                 <span className="metric-icon">
                   <Icon size={20} aria-hidden="true" />
                 </span>
@@ -339,7 +343,7 @@ export default function Progress({
             ))}
           </section>
           <div className="progress-columns">
-            <section className="panel">
+            <section className="panel" data-tone="study">
               <h2>Tempo por origem</h2>
               {data.sources.length ? (
                 <ul className="source-chart">
@@ -369,7 +373,7 @@ export default function Progress({
                 />
               )}
             </section>
-            <section className="panel">
+            <section className="panel" data-tone="difficulty">
               <h2>Dificuldades e recorrências</h2>
               {data.summary.topic_difficulties.length > 0 && (
                 <ul className="topic-counts">

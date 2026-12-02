@@ -166,6 +166,7 @@ export function ErrorsList({
       </form>
       <section
         className="panel notebook-recurring"
+        data-tone="difficulty"
         aria-labelledby="recurring-errors"
       >
         <div>

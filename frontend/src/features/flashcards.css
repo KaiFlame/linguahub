@@ -54,6 +54,7 @@
   text-align: left;
   padding: 0.7rem 0.72rem;
   cursor: pointer;
+  min-height: 44px;
 }
 
 .flashcards-deck-choice svg,
@@ -64,8 +65,8 @@
 
 .flashcards-deck-choice:hover,
 .flashcards-deck-choice[aria-pressed="true"] {
-  background: var(--rose, #f8e9e8);
-  color: var(--wine, #64242f);
+  background: var(--tone-bg);
+  color: var(--tone-ink);
 }
 
 .flashcards-deck-choice[aria-pressed="true"] {
@@ -89,9 +90,9 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--line, #dfd9d8);
+  border: 1px solid var(--tone-line);
   border-radius: 1rem;
-  background: var(--cream, #fffcf8);
+  background: var(--tone-bg);
   padding: 1rem;
 }
 
@@ -232,19 +233,19 @@
   width: 125px;
   height: 0.55rem;
   border: 0;
-  accent-color: var(--wine, #64242f);
+  accent-color: var(--tone-ink);
 }
 
 .flashcards-study-card {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: min(340px, 48vh);
+  min-height: clamp(10rem, 34vh, 19rem);
   text-align: center;
   padding: clamp(1.25rem, 5vw, 3rem);
   border-radius: 1.55rem;
-  border: 1px solid var(--line, #dfd9d8);
-  border-top: 5px solid var(--wine, #64242f);
+  border: 1px solid var(--tone-line);
+  border-top: 5px solid var(--tone-ink);
   background: var(--surface, #fff);
   box-shadow: 0 8px 30px #64242f0d;
 }
@@ -263,13 +264,20 @@
 }
 
 .flashcards-revealed-answer {
-  border-top: 1px solid var(--line, #dfd9d8);
+  border-top: 1px solid var(--tone-line);
   margin-top: 1.35rem;
   padding-top: 1.2rem;
+  animation: reveal-answer 0.18s ease-out;
+}
+@keyframes reveal-answer {
+  from {
+    opacity: 0.45;
+  }
 }
 
 .flashcards-revealed-answer h2 {
-  margin: 0 0 0.35rem;
+  width: fit-content;
+  margin: 0 auto 0.35rem;
   color: var(--wine, #64242f);
   font-size: 0.9rem;
 }
@@ -300,8 +308,8 @@
 .flashcards-ratings kbd {
   margin-right: 0.2rem;
   border-radius: 0.35rem;
-  background: var(--rose, #f8e9e8);
-  color: var(--wine, #64242f);
+  background: var(--tone-bg);
+  color: var(--tone-ink);
   padding: 0.15rem 0.3rem;
 }
 
@@ -332,8 +340,8 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  color: var(--wine, #64242f);
-  background: var(--rose, #f8e9e8);
+  color: var(--tone-ink);
+  background: var(--tone-bg);
 }
 
 @media (max-width: 850px) {
@@ -347,6 +355,9 @@
 }
 
 @media (max-width: 480px) {
+  .flashcards-study-card {
+    min-height: 9rem;
+  }
   .flashcards-form-pair,
   .flashcards-ratings {
     grid-template-columns: repeat(2, minmax(0, 1fr));

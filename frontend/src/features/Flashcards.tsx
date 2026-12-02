@@ -728,7 +728,7 @@ function ReviewSession({
 
   if (!card)
     return (
-      <section className="flashcards-review-complete panel">
+      <section className="flashcards-review-complete panel" data-tone="review">
         <span className="flashcards-round-icon">
           <Check size={25} aria-hidden="true" />
         </span>
@@ -759,6 +759,7 @@ function ReviewSession({
   return (
     <section
       className="flashcards-review"
+      data-tone="review"
       aria-label="Sessão de revisão"
       onKeyDown={handleKeys}
     >
@@ -988,7 +989,7 @@ export default function Flashcards({
     );
 
   return (
-    <div className="flashcards-page stack">
+    <div className="flashcards-page stack" data-tone="cards">
       <header className="flashcards-page-title">
         <div>
           <h1>Flashcards</h1>
@@ -1218,7 +1219,7 @@ export default function Flashcards({
           </div>
         )}
         {tab === "queue" && (
-          <section className="panel flashcards-queue">
+          <section className="panel flashcards-queue" data-tone="review">
             <header className="flashcards-collection-header">
               <div>
                 <h2>Cartões disponíveis</h2>

@@ -96,7 +96,11 @@ export default function Auth({
               ? "Escolha seu primeiro idioma depois do cadastro."
               : "Acesse suas anotações, cartões e sessões de estudo."}
           </p>
-          <div className="auth-switch tabs" aria-label="Acesso à conta">
+          <div
+            className="auth-switch tabs"
+            role="group"
+            aria-label="Acesso à conta"
+          >
             <button
               type="button"
               className="tab"

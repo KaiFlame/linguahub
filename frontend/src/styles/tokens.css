@@ -17,6 +17,21 @@
   --hero-paper: #fffcf8;
   --hero-orbit: #ffd9d4;
   --hero-orb: #ffd7cf;
+  --hero-ink: #ffe9e5;
+  --hero-chip: #793542;
+  --cards-bg: #f1edf9;
+  --cards-ink: #52406e;
+  --cards-line: #ddd3ef;
+  --review-bg: #e8f3ea;
+  --review-ink: #315a42;
+  --review-line: #c8decd;
+  --study-bg: #eaf2fa;
+  --study-ink: #2d516d;
+  --study-line: #cbddea;
+  --study-mark: #567e9c;
+  --difficulty-bg: #faeee5;
+  --difficulty-ink: #77472f;
+  --difficulty-line: #efd5c2;
   --radius: 1.2rem;
   --shadow: 0 4px 18px #64242f0a;
   --space-1: 0.35rem;
@@ -31,6 +46,27 @@
   background: var(--cream);
   color-scheme: light;
   line-height: 1.55;
+}
+[data-tone="cards"] {
+  --tone-bg: var(--cards-bg);
+  --tone-ink: var(--cards-ink);
+  --tone-line: var(--cards-line);
+}
+[data-tone="review"] {
+  --tone-bg: var(--review-bg);
+  --tone-ink: var(--review-ink);
+  --tone-line: var(--review-line);
+}
+[data-tone="study"] {
+  --tone-bg: var(--study-bg);
+  --tone-ink: var(--study-ink);
+  --tone-line: var(--study-line);
+  --tone-mark: var(--study-mark);
+}
+[data-tone="difficulty"] {
+  --tone-bg: var(--difficulty-bg);
+  --tone-ink: var(--difficulty-ink);
+  --tone-line: var(--difficulty-line);
 }
 *,
 *::before,
@@ -89,7 +125,11 @@ h3 {
 }
 p,
 li,
-dd {
+dd,
+h1,
+h2,
+h3,
+button {
   overflow-wrap: anywhere;
 }
 a {
@@ -131,9 +171,11 @@ svg {
   border-radius: 0.6rem;
   padding: 0.55rem 0.8rem;
   translate: 0 -160%;
+  opacity: 0;
 }
 .skip-link:focus {
   translate: none;
+  opacity: 1;
 }
 .muted {
   color: var(--muted);
@@ -225,6 +267,10 @@ svg {
 .icon-button:hover:not(:disabled) {
   background: var(--rose);
   border-color: var(--outline);
+}
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  translate: 0 1px;
 }
 .button-danger {
   background: var(--wine);
@@ -372,6 +418,12 @@ textarea {
 .dialog {
   width: min(calc(100% - 1.65rem), 565px);
   max-height: min(89dvh, 820px);
+  max-height: min(
+    calc(
+      100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    ),
+    820px
+  );
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 1.2rem;
@@ -381,6 +433,7 @@ textarea {
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-block: 4.5rem 0.75rem;
 }
 .dialog::backdrop {
   background: #30282a6b;
@@ -431,6 +484,15 @@ th {
   }
   .form-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .dialog-heading,
+  .dialog-body {
+    padding-inline: 0.85rem;
+  }
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

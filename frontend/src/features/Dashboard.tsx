@@ -1,11 +1,11 @@
 import {
-  ArrowDownRight,
+  ArrowRight,
   BookOpenCheck,
   CalendarDays,
   Clock3,
   FilePlus2,
   Layers3,
-  Plus,
+  ChevronRight,
   Target,
   TriangleAlert,
 } from "lucide-react";
@@ -13,6 +13,7 @@ import { useResource } from "../hooks/useResource";
 import { LanguageMark } from "../components/LanguageMark";
 import { StudyArt } from "../components/StudyArt";
 import { EmptyState, ErrorNotice, Loading } from "../components/ui";
+import { StudyActivity } from "./StudyActivity";
 import { collect, query } from "../services/api";
 import type { Api } from "../services/api";
 import {
@@ -31,45 +32,6 @@ import type {
   Review,
   StudySession,
 } from "../types/api";
-
-function StudyChart({ sessions }: { sessions: StudySession[] }) {
-  const week = Array.from({ length: 7 }, (_, index) => {
-    const day = daysAgo(6 - index);
-    const key = localDay(day);
-    const minutes = sessions
-      .filter((session) => localDay(new Date(session.studied_at)) === key)
-      .reduce((total, item) => total + item.duration_minutes, 0);
-    return { day, key, minutes };
-  });
-  const top = Math.max(1, ...week.map((item) => item.minutes));
-  const labels = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
-  return (
-    <figure
-      className="study-chart"
-      aria-label="Minutos de estudo registrados nos últimos sete dias"
-    >
-      <ol className="chart-columns">
-        {week.map(({ day, key, minutes }) => (
-          <li key={key}>
-            <span className="chart-track">
-              <span
-                className="chart-bar"
-                style={{ height: `${(minutes / top) * 100}%` }}
-              />
-            </span>
-            <span aria-hidden="true">
-              {labels.format(day).replace(".", "")}
-            </span>
-            <span className="sr-only">
-              {formatDate(day.toISOString())}: {minutes} minutos
-            </span>
-          </li>
-        ))}
-      </ol>
-      <figcaption>Últimos 7 dias · minutos registrados</figcaption>
-    </figure>
-  );
-}
 
 function greeting() {
   const hour = new Date().getHours();
@@ -157,6 +119,8 @@ export default function Dashboard({
         cards: cards.length,
         due: queue.length,
         difficulties: summary.activities.errors,
+        sessionCount: summary.activities.sessions,
+        recurring: summary.recurring_errors.slice(0, 3),
         minutes: sessions.reduce((sum, item) => sum + item.duration_minutes, 0),
         sessions,
         activity,
@@ -167,65 +131,138 @@ export default function Dashboard({
   );
 
   const data = dashboard.data;
+  const firstCard = data?.cards === 0;
+  const nextAction = data?.due
+    ? "Iniciar revisão"
+    : firstCard
+      ? "Criar primeiro cartão"
+      : "Abrir fila de revisão";
   const metrics = data
     ? [
         {
           icon: Layers3,
+          tone: "cards",
           value: count(data.cards),
           label: "Flashcards",
-          note: "No idioma ativo",
-        },
-        {
-          icon: BookOpenCheck,
-          value: count(data.due),
-          label: "Para revisar",
-          note: "Disponíveis agora",
+          note: "Total no idioma ativo",
         },
         {
           icon: Clock3,
+          tone: "study",
           value: `${count(data.minutes)} min`,
           label: "Tempo de estudo",
-          note: "Nos últimos 30 dias",
+          note: `${count(data.sessionCount)} ${data.sessionCount === 1 ? "sessão" : "sessões"} em 30 dias`,
         },
         {
           icon: TriangleAlert,
+          tone: "difficulty",
           value: count(data.difficulties),
-          label: "Dificuldades",
-          note: "Nos últimos 30 dias",
+          label: "Dificuldades registradas",
+          note: "Últimos 30 dias",
         },
       ]
     : [];
+
   return (
     <div className="overview stack">
-      <section className="overview-hero">
-        <StudyArt code={language} />
-        <div className="hero-content">
-          <p className="hero-greeting">
-            {greeting()}! <span aria-hidden="true">·</span>{" "}
-            {active.language_name}
-          </p>
-          <h1>Aprenda no seu ritmo.</h1>
-          <p className="hero-goal">
-            <Target size={17} aria-hidden="true" />
-            <span>{active.goal}</span>
-          </p>
+      <div className="overview-lead">
+        <section className="overview-hero">
+          <StudyArt code={language} />
+          <div className="hero-content">
+            <p className="hero-greeting">
+              <LanguageMark code={language} />
+              {active.language_name}
+            </p>
+            <h1>{greeting()}!</h1>
+            <div className="hero-goal">
+              <Target size={17} aria-hidden="true" />
+              <p>
+                <strong>Seu objetivo</strong>
+                {active.goal}
+              </p>
+            </div>
+          </div>
+        </section>
+        <section
+          className="panel next-activity"
+          data-tone="review"
+          aria-labelledby="next-activity"
+        >
+          <span className="module-icon">
+            <BookOpenCheck size={21} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="next-activity">Próxima atividade</h2>
+            {data ? (
+              <p className="review-availability">
+                {data.due ? (
+                  <>
+                    <strong>{count(data.due)}</strong>{" "}
+                    {data.due === 1
+                      ? "cartão disponível para revisão"
+                      : "cartões disponíveis para revisão"}
+                  </>
+                ) : firstCard ? (
+                  "Crie um cartão para começar a revisar."
+                ) : (
+                  "A fila de revisão está em dia."
+                )}
+              </p>
+            ) : dashboard.loading ? (
+              <Loading label="Consultando revisões…" />
+            ) : (
+              <p>Fila de revisão indisponível.</p>
+            )}
+          </div>
           <button
-            className="button hero-button"
+            className={`button ${data ? "button-primary" : "button-secondary"}`}
             type="button"
-            onClick={onReview}
+            onClick={firstCard ? onCard : onReview}
           >
-            <BookOpenCheck size={19} aria-hidden="true" /> Iniciar revisão
+            {nextAction}
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </section>
+      </div>
+      <section className="quick-actions" aria-labelledby="quick-actions">
+        <h2 id="quick-actions">Ações rápidas</h2>
+        <div className="overview-shortcuts">
+          <button
+            type="button"
+            className="button button-secondary"
+            data-tone="difficulty"
+            onClick={onError}
+          >
+            <TriangleAlert size={18} aria-hidden="true" /> Registrar erro
+          </button>
+          <button
+            type="button"
+            className="button button-secondary"
+            data-tone="study"
+            onClick={onNote}
+          >
+            <FilePlus2 size={18} aria-hidden="true" /> Criar anotação
+          </button>
+          <button
+            type="button"
+            className="button button-secondary"
+            data-tone="cards"
+            onClick={onCard}
+          >
+            <Layers3 size={18} aria-hidden="true" /> Criar cartão
           </button>
         </div>
       </section>
-      {dashboard.loading && <Loading label="Carregando sua atividade…" />}
       <ErrorNotice error={dashboard.error} onRetry={dashboard.reload} />
       {data && (
         <>
-          <section className="metrics" aria-label="Indicadores de estudo">
-            {metrics.map(({ icon: Icon, value, label, note }) => (
-              <div className="metric panel" key={label}>
-                <span className="metric-icon">
+          <section
+            className="metrics overview-metrics"
+            aria-label="Indicadores de estudo"
+          >
+            {metrics.map(({ icon: Icon, tone, value, label, note }) => (
+              <div className="metric panel" data-tone={tone} key={label}>
+                <span className="module-icon">
                   <Icon size={20} aria-hidden="true" />
                 </span>
                 <div>
@@ -236,127 +273,122 @@ export default function Dashboard({
               </div>
             ))}
           </section>
-          <div className="overview-columns">
-            <section className="panel overview-chart">
-              <div className="panel-heading">
-                <div>
-                  <h2>Atividade de estudo</h2>
-                  <p className="muted">
-                    {count(data.sessions.length)}{" "}
-                    {data.sessions.length === 1 ? "sessão" : "sessões"} nos
-                    últimos 30 dias
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Ver progresso"
-                  onClick={onProgress}
-                >
-                  <ArrowDownRight size={20} aria-hidden="true" />
-                </button>
-              </div>
-              <StudyChart sessions={data.sessions} />
-            </section>
-            <section className="panel overview-languages">
-              <div className="panel-heading">
-                <h2>Seus idiomas</h2>
-              </div>
-              <ul className="overview-language-list">
-                {enrollments.map((item) => (
-                  <li key={item.language_code}>
-                    <LanguageMark code={item.language_code} />
-                    <div>
-                      <strong>{item.language_name}</strong>
-                      <p className="muted">
-                        {item.initial_level} · autodeclarado
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+          <section className="panel overview-chart" data-tone="study">
+            <div className="panel-heading">
+              <h2>Atividade de estudo</h2>
               <button
                 type="button"
-                className="button button-secondary"
-                onClick={onLanguage}
+                className="button chart-progress"
+                onClick={onProgress}
               >
-                <Plus size={19} aria-hidden="true" /> Gerenciar idiomas
+                Ver progresso <ChevronRight size={16} aria-hidden="true" />
               </button>
+            </div>
+            <StudyActivity sessions={data.sessions} />
+          </section>
+          <div className="overview-columns">
+            <section className="panel">
+              <h2>Atividades recentes</h2>
+              {data.activity.length ? (
+                <ul className="activity-list">
+                  {data.activity.map((item) => (
+                    <li key={item.id}>
+                      <CalendarDays size={18} aria-hidden="true" />
+                      <div>
+                        <strong>{item.title}</strong>
+                        <p className="muted">
+                          {item.label} · {formatDate(item.date)}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState
+                  title="Sem atividade registrada"
+                  detail="Crie uma anotação ou registre uma dificuldade para começar."
+                />
+              )}
+            </section>
+            <section
+              className="panel overview-difficulties"
+              data-tone="difficulty"
+            >
+              <h2>Dificuldades</h2>
+              <p className="muted">Últimos 30 dias</p>
+              {data.recurring.length > 0 && (
+                <ul
+                  className="topic-counts"
+                  role="list"
+                  aria-label="Dificuldades recorrentes"
+                >
+                  {data.recurring.map((item) => (
+                    <li
+                      key={JSON.stringify([
+                        item.incorrect_answer,
+                        item.correction,
+                      ])}
+                    >
+                      <span>
+                        {item.incorrect_answer}{" "}
+                        <span aria-hidden="true">→</span>
+                        <span className="sr-only">, corrigido para </span>{" "}
+                        {item.correction}
+                      </span>
+                      <strong>{count(item.occurrences)} ocorrências</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {data.topics.length > 0 && (
+                <ul
+                  className="topic-counts"
+                  role="list"
+                  aria-label="Tópicos com dificuldades"
+                >
+                  {data.topics.map((topic) => (
+                    <li key={topic.topic_id}>
+                      <span>{topic.title}</span>
+                      <strong>{count(topic.occurrences)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {data.recurring.length === 0 && data.topics.length === 0 && (
+                <EmptyState
+                  title="Sem recorrências ou tópicos registrados"
+                  detail="Associe um tópico a uma dificuldade para acompanhá-la aqui."
+                />
+              )}
             </section>
           </div>
         </>
       )}
-      <section className="panel quick-actions">
-        <h2>O que vamos estudar hoje?</h2>
-        <div className="overview-shortcuts">
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onError}
-          >
-            <TriangleAlert size={18} aria-hidden="true" /> Registrar erro
-          </button>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onNote}
-          >
-            <FilePlus2 size={18} aria-hidden="true" /> Criar anotação
-          </button>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={onCard}
-          >
-            <Layers3 size={18} aria-hidden="true" /> Criar cartão
-          </button>
+      <section className="panel overview-languages">
+        <div>
+          <h2>Seus idiomas</h2>
+          <ul className="overview-language-list">
+            {enrollments.map((item) => (
+              <li key={item.language_code}>
+                <LanguageMark code={item.language_code} />
+                <span>
+                  <strong>{item.language_name}</strong>{" "}
+                  <small className="muted">
+                    · {item.initial_level} autodeclarado
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={onLanguage}
+        >
+          Gerenciar idiomas <ChevronRight size={16} aria-hidden="true" />
+        </button>
       </section>
-      {data && (
-        <div className="overview-columns">
-          <section className="panel">
-            <h2>Atividades recentes</h2>
-            {data.activity.length ? (
-              <ul className="activity-list">
-                {data.activity.map((item) => (
-                  <li key={item.id}>
-                    <CalendarDays size={18} aria-hidden="true" />
-                    <div>
-                      <strong>{item.title}</strong>
-                      <p className="muted">
-                        {item.label} · {formatDate(item.date)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState
-                title="Sua jornada começa aqui"
-                detail="Registre uma anotação ou dificuldade para acompanhar sua atividade."
-              />
-            )}
-          </section>
-          <section className="panel">
-            <h2>Tópicos com dificuldades</h2>
-            {data.topics.length ? (
-              <ul className="topic-counts">
-                {data.topics.map((topic) => (
-                  <li key={topic.topic_id}>
-                    <span>{topic.title}</span>
-                    <strong>{count(topic.occurrences)}</strong>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState
-                title="Sem tópicos registrados"
-                detail="Associe um tópico a um erro para acompanhar suas dificuldades."
-              />
-            )}
-          </section>
-        </div>
-      )}
     </div>
   );
 }
