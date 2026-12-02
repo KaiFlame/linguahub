@@ -20,6 +20,7 @@ export default function Notebook({
   languageCode,
   initialAction,
   initialErrorId,
+  initialErrorTopicId,
   tutorNoteRevision,
   onCreateCard,
   onAskTutor,
@@ -227,6 +228,9 @@ export default function Notebook({
             api={api}
             id={dialog.id}
             topics={topics.data ?? []}
+            initialTopicId={
+              dialog.id === initialErrorId ? initialErrorTopicId : undefined
+            }
             topicsError={topics.error}
             onRetryTopics={topics.reload}
             onChange={changed}

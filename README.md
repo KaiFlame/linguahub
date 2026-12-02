@@ -25,6 +25,12 @@ Cole ou digite um trecho, consulte o tutor local ou prepare uma anotação,
 um cartão ou uma dificuldade para confirmar. A navegação móvel mostra o
 mesmo atalho como **Consulta**. [Roteiro e evidências](docs/evidence/etapa-07.md).
 
+A **Etapa 08** adiciona o **Laboratório de escrita** ao Companion e ao
+tutor contextual. Revise trechos de até 480 caracteres em alemão, compare
+o original com a versão sugerida e confira as fontes antes de confirmar
+uma anotação, um cartão ou uma dificuldade.
+[Uso e evidências da revisão textual](docs/evidence/etapa-08.md).
+
 ## Arquitetura e ferramentas
 
 | Serviço | Escolha | Função |
@@ -208,6 +214,6 @@ Apple Silicon e Windows 10.
 A demonstração da Etapa 06 compara duas contas com dificuldades diferentes
 em alemão. O estudante pode justificar a sugestão pelas evidências, praticar,
 corrigir a estimativa e retirar tópicos da personalização. Extensão,
-integrações externas, OCR, escrita e pronúncia permanecem no roadmap.
+integrações externas, OCR e pronúncia permanecem no roadmap.
 [Autorização no banco](docs/security/autorizacao-rls.md) ·
 [Regras do MVP](docs/requirements/regras-mvp.md).

@@ -4,7 +4,7 @@ import json
 import re
 from threading import BoundedSemaphore
 from time import perf_counter
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypeVar
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
@@ -48,7 +48,7 @@ class TutorBodyLimit:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
             scope["type"] != "http"
-            or scope["path"] not in {"/api/tutor", "/api/adaptive/actions"}
+            or scope["path"] not in {"/api/tutor", "/api/adaptive/actions", "/api/writing/review"}
             or scope["method"] != "POST"
         ):
             await self.app(scope, receive, send)
@@ -181,10 +181,10 @@ def acceptable_passages(hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [hit for hit in hits if not CONTROL_TEXT.search(hit["body"])]
 
 
-def validated_citations(answer: ModelAnswer, hits: list[dict[str, Any]]) -> list[Citation]:
+def validated_citations(indices: list[int], hits: list[dict[str, Any]]) -> list[Citation]:
     citations = []
-    for index in dict.fromkeys(answer.citations):
-        if index > len(hits):
+    for index in dict.fromkeys(indices):
+        if not 1 <= index <= len(hits):
             return []
         row = hits[index - 1]
         citations.append(
@@ -201,19 +201,21 @@ def validated_citations(answer: ModelAnswer, hits: list[dict[str, Any]]) -> list
     return citations
 
 
-def generate(
-    data: TutorRequest, hits: list[dict[str, Any]], context: dict[str, Any]
-) -> TutorAnswer:
-    started = perf_counter()
+AnswerModel = TypeVar("AnswerModel", bound=BaseModel)
+
+
+def structured_chat(
+    schema: type[AnswerModel],
+    instruction: str,
+    data: dict[str, Any],
+    hits: list[dict[str, Any]],
+    token_limit: int = 640,
+) -> tuple[AnswerModel, str]:
     model = settings().tutor_model
     identity = model_identity(model)
     payload = json.dumps(
         {
-            "question": data.question,
-            "answer_language": "português brasileiro"
-            if data.answer_language == "pt"
-            else "Deutsch",
-            "context": context,
+            **data,
             "sources": [
                 {"passage": index, "topic": hit["title"], "text": hit["body"]}
                 for index, hit in enumerate(hits, 1)
@@ -227,20 +229,38 @@ def generate(
             "model": model,
             "stream": False,
             "think": False,
-            "format": ModelAnswer.model_json_schema(),
+            "format": schema.model_json_schema(),
             "keep_alive": "2m",
-            "options": {"temperature": 0, "num_predict": 640, "num_ctx": 4096},
+            "options": {"temperature": 0, "num_predict": token_limit, "num_ctx": 4096},
             "messages": [
-                {"role": "system", "content": SYSTEM_MESSAGE},
+                {"role": "system", "content": instruction},
                 {"role": "user", "content": payload},
             ],
         },
     )
     try:
-        answer = ModelAnswer.model_validate_json(completion["message"]["content"])
+        return schema.model_validate_json(completion["message"]["content"]), identity
     except (KeyError, TypeError, ValidationError):
         raise InferenceUnavailable("O tutor não devolveu uma resposta estruturada.") from None
-    citations = validated_citations(answer, hits)
+
+
+def generate(
+    data: TutorRequest, hits: list[dict[str, Any]], context: dict[str, Any]
+) -> TutorAnswer:
+    started = perf_counter()
+    answer, identity = structured_chat(
+        ModelAnswer,
+        SYSTEM_MESSAGE,
+        {
+            "question": data.question,
+            "answer_language": "português brasileiro"
+            if data.answer_language == "pt"
+            else "Deutsch",
+            "context": context,
+        },
+        hits,
+    )
+    citations = validated_citations(answer.citations, hits)
     timing = round((perf_counter() - started) * 1000, 1)
     if not citations or not answer.explanation.strip():
         return TutorAnswer(status="insufficient_evidence", retrieval_ms=0, generation_ms=timing)

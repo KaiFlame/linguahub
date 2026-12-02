@@ -9,6 +9,7 @@ export type NotebookProps = {
   languageCode: string;
   initialAction?: "note" | "error";
   initialErrorId?: string;
+  initialErrorTopicId?: string;
   tutorNoteRevision: number;
   onCreateCard: (source: CardSource) => void;
   onAskTutor: (intent: TutorIntent) => void;

@@ -16,14 +16,15 @@ export function ErrorForm({
   onCancel,
   onSaved,
 }: Pick<NotebookProps, "api" | "languageCode"> & {
-  draft?: Pick<LearningError, "context" | "incorrect_answer" | "source">;
+  draft?: Pick<LearningError, "context" | "incorrect_answer" | "source"> &
+    Partial<Pick<LearningError, "correction">>;
   onCancel: () => void;
   onSaved: (id: string) => void;
 }) {
   const [form, setForm] = useState({
     context: draft?.context ?? "",
     incorrect_answer: draft?.incorrect_answer ?? "",
-    correction: "",
+    correction: draft?.correction ?? "",
     source: draft?.source ?? "",
     classification: "grammar" as Classification,
     occurred_at: "",
@@ -197,6 +198,7 @@ type ErrorDetailsProps = Pick<
 > & {
   id: string;
   topics: Topic[];
+  initialTopicId?: string;
   topicsError: unknown;
   onRetryTopics: () => void;
   onChange: () => void;
@@ -223,6 +225,7 @@ export function ErrorDetails({ id, ...props }: ErrorDetailsProps) {
 function ErrorEditor({
   api,
   initial,
+  initialTopicId,
   topics,
   topicsError,
   onRetryTopics,
@@ -232,7 +235,7 @@ function ErrorEditor({
 }: Omit<ErrorDetailsProps, "id"> & { initial: LearningError }) {
   const [record, setRecord] = useState(initial);
   const [classification, setClassification] = useState(record.classification);
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState(initialTopicId ?? "");
   const [feedback, setFeedback] = useState("");
   const write = useNotebookWrite();
   const endpoint = "/errors/" + record.id;

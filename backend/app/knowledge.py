@@ -1,5 +1,6 @@
 """Recuperação exata de trechos do corpus compartilhado."""
 
+from itertools import zip_longest
 from typing import Any, Literal
 from uuid import UUID
 
@@ -62,6 +63,7 @@ def retrieve(
     topic: UUID | None = None,
     source: str | None = None,
     version: str | None = None,
+    related_queries: tuple[str, ...] = (),
 ) -> list[dict[str, Any]]:
     params: dict[str, Any] = {
         "question": question,
@@ -71,16 +73,25 @@ def retrieve(
         "version": version,
         "limit": limit,
     }
-    if mode == "vector":
-        key = embedding_key()
-        (vector,) = embed(
-            [
-                "Instruct: Retrieve the German grammar rule relevant to this question.\n"
-                f"Query: {question}"
-            ]
-        )
-        params.update(model_key=key, vector=vector, distance=settings().maximum_distance)
-    return [
-        dict(row)
-        for row in db.execute(text(VECTOR if mode == "vector" else LEXICAL), params).mappings()
+    if mode == "text":
+        return [dict(row) for row in db.execute(text(LEXICAL), params).mappings()]
+    params.update(model_key=embedding_key(), distance=settings().maximum_distance)
+    vectors = embed(
+        [
+            f"Instruct: Retrieve the German grammar rule relevant to this question.\nQuery: {query}"
+            for query in (question, *related_queries)
+        ]
+    )
+    batches = [
+        db.execute(text(VECTOR), {**params, "vector": vector}).mappings().all()
+        for vector in vectors
     ]
+    # Alternar posições preserva candidatos de frases diferentes em uma revisão.
+    unique: dict[UUID, dict[str, Any]] = {}
+    for matches in zip_longest(*batches):
+        for row in matches:
+            if row is not None:
+                unique.setdefault(row["id"], dict(row))
+                if len(unique) == limit:
+                    return list(unique.values())
+    return list(unique.values())

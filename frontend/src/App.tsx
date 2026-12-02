@@ -11,6 +11,7 @@ import Notebook from "./features/Notebook";
 import Progress from "./features/Progress";
 import Tutor from "./features/Tutor";
 import type { TutorIntent } from "./features/Tutor";
+import WritingLab from "./features/WritingLab";
 import AdaptivePanel from "./features/adaptive/AdaptivePanel";
 import { useResource } from "./hooks/useResource";
 import StudyLayout from "./layouts/StudyLayout";
@@ -20,6 +21,7 @@ import type { Api } from "./services/api";
 import type { AdaptiveView } from "./types/adaptive";
 import type {
   CardIntent,
+  CardDraft,
   CardSource,
   Enrollment,
   Language,
@@ -39,6 +41,7 @@ interface Location {
   noteAction?: "note" | "error";
   cardIntent?: CardIntent;
   errorId?: string;
+  errorTopicId?: string;
 }
 
 function StudySpace({ api, onLogout }: { api: Api; onLogout: () => void }) {
@@ -104,6 +107,7 @@ function StudyRoutes({
     | { kind: "tutor"; intent: TutorIntent }
     | { kind: "adaptive"; view: AdaptiveView; topic?: string }
     | { kind: "companion" }
+    | { kind: "writing" }
   >();
   const [tutorNoteRevision, setTutorNoteRevision] = useState(0);
   const [adaptiveRevision, setAdaptiveRevision] = useState(0);
@@ -155,6 +159,28 @@ function StudyRoutes({
   function createCard(source?: CardSource) {
     if (source?.languageCode) setLanguageCode(source.languageCode);
     navigate("flashcards", { cardIntent: { mode: "create", source } });
+  }
+
+  function openCardDraft(language: string, draft: CardDraft) {
+    setLanguageCode(language);
+    navigate("flashcards", { cardIntent: { mode: "create", draft } });
+  }
+
+  function openSavedDifficulty(
+    language: string,
+    errorId: string,
+    errorTopicId?: string,
+  ) {
+    setLanguageCode(language);
+    navigate("notebook", { errorId, errorTopicId });
+  }
+
+  function noteSaved() {
+    setTutorNoteRevision((revision) => revision + 1);
+  }
+
+  function openWriting() {
+    setOverlay({ kind: "writing" });
   }
 
   function openAdaptive(view: AdaptiveView, topic?: string) {
@@ -241,6 +267,7 @@ function StudyRoutes({
           languageCode={active.language_code}
           initialAction={location.noteAction}
           initialErrorId={location.errorId}
+          initialErrorTopicId={location.errorTopicId}
           tutorNoteRevision={tutorNoteRevision}
           onCreateCard={createCard}
           onAskTutor={(intent) => setOverlay({ kind: "tutor", intent })}
@@ -272,11 +299,10 @@ function StudyRoutes({
           language={active.language_code}
           intent={overlay.intent}
           onClose={() => setOverlay(undefined)}
-          onNoteSaved={() => setTutorNoteRevision((revision) => revision + 1)}
+          onNoteSaved={noteSaved}
           onPlan={() => openAdaptive("plan")}
-          onCard={(draft) =>
-            navigate("flashcards", { cardIntent: { mode: "create", draft } })
-          }
+          onWriting={openWriting}
+          onCard={(draft) => openCardDraft(active.language_code, draft)}
         />
       )}
       {overlay?.kind === "companion" && (
@@ -285,15 +311,21 @@ function StudyRoutes({
           enrollments={enrollments}
           activeLanguage={active.language_code}
           onClose={() => setOverlay(undefined)}
-          onNoteSaved={() => setTutorNoteRevision((revision) => revision + 1)}
-          onCard={(language, draft) => {
-            setLanguageCode(language);
-            navigate("flashcards", { cardIntent: { mode: "create", draft } });
-          }}
-          onErrorSaved={(language, errorId) => {
-            setLanguageCode(language);
-            navigate("notebook", { errorId });
-          }}
+          onNoteSaved={noteSaved}
+          onWriting={openWriting}
+          onCard={openCardDraft}
+          onErrorSaved={openSavedDifficulty}
+        />
+      )}
+      {overlay?.kind === "writing" && (
+        <WritingLab
+          api={api}
+          enrollments={enrollments}
+          activeLanguage={active.language_code}
+          onClose={() => setOverlay(undefined)}
+          onNoteSaved={noteSaved}
+          onCard={openCardDraft}
+          onErrorSaved={openSavedDifficulty}
         />
       )}
       {overlay?.kind === "adaptive" && (

@@ -50,6 +50,6 @@ def test_citations_only_return_persisted_passages() -> None:
         review_suggestion="",
         citations=[1, 1],
     )
-    citations = validated_citations(answer, hits)
+    citations = validated_citations(answer.citations, hits)
     assert len(citations) == 1 and citations[0].quote == passage["body"]
-    assert not validated_citations(answer.model_copy(update={"citations": [1, 2]}), hits)
+    assert not validated_citations([1, 2], hits)

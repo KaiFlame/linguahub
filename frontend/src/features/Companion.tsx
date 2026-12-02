@@ -16,6 +16,7 @@ export default function Companion({
   activeLanguage,
   onClose,
   onNoteSaved,
+  onWriting,
   onCard,
   onErrorSaved,
 }: {
@@ -24,6 +25,7 @@ export default function Companion({
   activeLanguage: string;
   onClose: () => void;
   onNoteSaved: () => void;
+  onWriting: () => void;
   onCard: (language: string, draft: CardDraft) => void;
   onErrorSaved: (language: string, id: string) => void;
 }) {
@@ -220,6 +222,13 @@ export default function Companion({
                 Registrar dificuldade
               </button>
             </div>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={onWriting}
+            >
+              Abrir laboratório de escrita
+            </button>
             <a
               href="https://translate.google.com/"
               target="_blank"

@@ -1,7 +1,7 @@
 # API do MVP
 
 O OpenAPI versionado em execução está em `GET /api/openapi.json` e identifica a
-API como 0.6.0. O endereço direto de desenvolvimento é `http://127.0.0.1:8000`.
+API como 0.8.0. O endereço direto de desenvolvimento é `http://127.0.0.1:8000`.
 Pela página em `http://127.0.0.1:5173`, o Vite encaminha caminhos relativos
 `/api/...` ao FastAPI. Rotas privadas recebem `Authorization: Bearer <token>`.
 Quando houver corpo, use JSON.
@@ -10,6 +10,7 @@ Quando houver corpo, use JSON.
 | --- | --- | --- |
 | `/curriculum?language_code=de` | GET | Tópicos curados, proposta de faixa, objetivos, competências, exemplos, pré-requisitos e referências. Aceita `topic_id` e paginação. |
 | `/tutor` | POST | Explicação local com fontes conferidas. Recebe `question`, `language_code`, `answer_language` (`pt`/`de`), `topic_id`, `source`, `version`, `note_id`, `error_id` e `include_history`. Somente pergunta e idioma de estudo são obrigatórios. |
+| `/writing/review` | POST | Revisão assistida de até 480 caracteres no piloto alemão. Recebe `text`, `language_code` e `include_history` opcional. Devolve original, prévia sugerida e alterações ancoradas com categoria, explicação e referências conferidas. A consulta é somente leitura. |
 | `/adaptive/actions` | POST | Encaminhamento tipado. Recebe `language_code` e `intent`. Veja o contrato abaixo. |
 | `/adaptive/{language_code}/profile` · `/plan` · `/difficulties` | GET | Perfil, proposta e histórico do plano, e grupos de erros. `difficulties` aceita `days` de 7 a 90, com padrão de 30. |
 | `/adaptive/{language_code}/preferences` | PUT | Grava `enabled`, `focus` (`balanced`, `review`, `practice`) e `interests` até 240 caracteres. |

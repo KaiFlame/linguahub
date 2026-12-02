@@ -1,0 +1,35 @@
+.writing-lab {
+  overflow-wrap: anywhere;
+}
+
+.writing-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.writing-comparison p {
+  white-space: pre-wrap;
+}
+
+.writing-lab del,
+.writing-lab ins {
+  padding-inline: 0.2em;
+  border-radius: 0.2em;
+}
+
+.writing-lab del {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.writing-lab ins {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+@media (max-width: 500px) {
+  .writing-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
