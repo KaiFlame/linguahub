@@ -81,3 +81,19 @@ A revisão [0004](../../backend/migrations/versions/0004_complete_mvp.py) adicio
 | `decks` e `flashcards` | Baralho vazio e cartão sem revisões podem ser excluídos. FKs com `RESTRICT` preservam histórico. A edição de cartão deixa a origem intacta |
 
 [Regras de edição e reenvio](../requirements/regras-mvp.md).
+
+## Currículo e corpus na Etapa 05
+
+| Objeto | Vínculo e controle |
+| --- | --- |
+| `linguistic_sources` | Metadados de fonte por código. Uma fonte referencia vários tópicos. |
+| `topic_details` | FK composta por idioma e tópico. Objetivo, competência, seção, exemplos, faixa pedagógica provisória e estado editorial. |
+| `knowledge_documents` | Uma síntese por tópico e versão. Guarda atribuição, seção, URL, SHA-256 e data de ingestão. |
+| `knowledge_chunks` | Trechos por documento e posição. Um trecho por regra no piloto. Unicidade de hash por documento. |
+| `knowledge_embeddings` | Vetor pgvector e dimensão associados ao trecho. A chave inclui identidade e digest do modelo. |
+
+As revisões `0005` e `0006` preservam os tópicos referenciados pelo histórico.
+O corpus tem leitura pelo runtime e a gravação é administrativa. O tutor
+consulta o histórico pelas tabelas privadas protegidas por RLS. O piloto usa
+ordenação exata por distância cosseno após os filtros relacionais.
+[Evidências da Etapa 05](../evidence/etapa-05.md).

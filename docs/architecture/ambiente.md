@@ -42,28 +42,28 @@ A paleta **Rose Quartz Evening** passa a ser a referência de marca da Etapa 04
 e prevalece sobre a paleta verde do protótipo conceitual. O protótipo orienta a
 organização das jornadas. A inscrição é determinada pelo catálogo da API. A
 interface distingue o objetivo e o nível autodeclarado, o currículo e o
-progresso observado. Tutor IA, extensão, OCR e conectores ficam no roadmap.
+progresso observado. A biblioteca e o tutor reutilizam os componentes e a
+paleta. Extensão, OCR e conectores ficam no roadmap.
 [Identidade visual, tokens e componentes](identidade-visual.md).
 
-## Integração futura de IA
+## Inferência local opcional
 
-A API poderá chamar um runtime de inferência por uma URL configurada. O
-servidor pode residir no host ou em outra máquina autorizada. Um serviço de
-inferência em Compose poderá ficar em perfil opcional após a validação de
-hardware. Mantenha timeouts, falhas explícitas e privacidade do contexto.
-Autorize fontes e memória do aluno antes da recuperação e valide licença,
-idiomas, dimensão, desempenho e precisão do modelo de embeddings antes de
-indexar documentos.
+A Etapa 05 conecta FastAPI ao Ollama por `compose.rag.yaml`. O runtime tem uma
+rede Docker interna, sem porta publicada. A configuração limita fila e
+concorrência. O corpus compartilhado usa pgvector no PostgreSQL existente e o
+contexto privado é autorizado sob RLS antes da consulta ao modelo. A consulta
+responde explicitamente se faltam fontes ou o runtime está indisponível.
+O Compose principal inicia sem o overlay. [Execução e avaliação](../evidence/etapa-05.md).
 
 Em Apple Silicon, avalie Ollama nativo para medir a aceleração Metal e a
 memória compartilhada. Em um Mac Intel, verifique suporte atual do runtime e
 meça inferência em CPU ou use servidor separado. No Windows, compare o runtime
 nativo com as alternativas compatíveis com GPU e drivers disponíveis. Em
-Docker Desktop, um serviço futuro no host pode usar `host.docker.internal`
+Docker Desktop, um serviço local no host pode usar `host.docker.internal`
 se o endereço de escuta e o firewall permitirem acesso pelos containers
-autorizados. Para inferência remota, use endpoint protegido e autenticado.
+autorizados. Inferência remota dependerá de uma decisão explícita, com
+transporte protegido e autenticação, antes de mudar a lista de destinos locais.
 [Ollama no macOS](https://docs.ollama.com/macos), [Ollama no Windows](https://docs.ollama.com/windows), [suporte a GPUs](https://docs.ollama.com/gpu), [rede do Docker Desktop](https://docs.docker.com/desktop/features/networking/).
 
-O ambiente básico carrega somente frontend, API e PostgreSQL. A avaliação de
-modelos cabe à etapa de IA. Consulte os [ADRs](../decisions/) para os
-detalhes das escolhas desta etapa.
+O ambiente básico carrega frontend, API e PostgreSQL. Consulte os
+[ADRs](../decisions/) para os detalhes das escolhas de infraestrutura.

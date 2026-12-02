@@ -1,13 +1,15 @@
 # API do MVP
 
 O OpenAPI versionado em execução está em `GET /api/openapi.json` e identifica a
-API como 0.3.0. O endereço direto de desenvolvimento é `http://127.0.0.1:8000`.
+API como 0.5.0. O endereço direto de desenvolvimento é `http://127.0.0.1:8000`.
 Pela página em `http://127.0.0.1:5173`, o Vite encaminha caminhos relativos
 `/api/...` ao FastAPI. Rotas privadas recebem `Authorization: Bearer <token>`.
 Quando houver corpo, use JSON.
 
 | Caminho abaixo de `/api` | Método | Finalidade |
 | --- | --- | --- |
+| `/curriculum?language_code=de` | GET | Tópicos curados, proposta de faixa, objetivos, competências, exemplos, pré-requisitos e referências. Aceita `topic_id` e paginação. |
+| `/tutor` | POST | Explicação local com fontes conferidas. Recebe `question`, `language_code`, `answer_language` (`pt`/`de`), `topic_id`, `source`, `version`, `note_id`, `error_id` e `include_history`. Somente pergunta e idioma de estudo são obrigatórios. |
 | `/health` · `/openapi.json` | GET | Saúde e contrato público do ambiente local |
 | `/auth/register` | POST | `email`, `password` de 12 a 128 caracteres. Retorna o identificador de conta |
 | `/auth/login` · `/auth/logout` | POST | Login retorna `access_token`, `token_type` e `expires_at`. Logout revoga a sessão enviada |
@@ -36,6 +38,13 @@ histórico de revisões e o progresso usam os últimos 30 dias por padrão. Filt
 de origem comparam o texto completo sem distinguir caixa.
 
 ## Exemplos exercitados na verificação
+
+O tutor exige inscrição no idioma. Referências privadas são resolvidas com a
+sessão, RLS e o idioma ativo. A resposta indica `answered` ou
+`insufficient_evidence`. Retorna as citações conferidas e `retrieval_ms` e
+`generation_ms` em milissegundos. A API pode responder 413 para corpo acima
+de 8 KiB, 422 para entrada inválida, 429 para ocupação e 503 quando o runtime
+estiver indisponível. A gravação de material usa as rotas de notas e cartões.
 
 O catálogo retorna os cinco itens inseridos pela revisão 0004 sob sessão válida.
 
@@ -95,11 +104,10 @@ Na saúde com banco indisponível, o teste verificou a resposta 503.
 | 429 `rate_limited` | Respeitar `Retry-After`. Evitar reenvios automáticos de login |
 | 500 ou 503 | Mostrar falha e guardar `X-Request-ID` para diagnóstico. Reenvios de mutações usam a mesma chave de intenção |
 
-O servidor aplica `Cache-Control: no-store` e fornece `X-Request-ID`. Uma
-futura interface local pode manter o Bearer em memória e limpar o estado no
-logout ou no 401. O fluxo atual entrega o Bearer via cabeçalho de autorização,
-sem cookie de sessão ou armazenamento persistente no browser. Qualquer mudança
-para cookies ou exposição fora do loopback exige revisão de CSRF e TLS.
+O servidor aplica `Cache-Control: no-store` e fornece `X-Request-ID`. A interface
+mantém o Bearer em memória, envia o cabeçalho de autorização e descarta o estado
+no logout ou no 401. Uma mudança para cookies ou exposição fora do loopback
+exige revisão de CSRF e TLS.
 
 `python scripts/verify_learning.py` executa a jornada real em PostgreSQL
 descartável. `python scripts/demo_data.py` prepara duas contas fictícias

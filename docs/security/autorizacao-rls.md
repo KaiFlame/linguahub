@@ -1,5 +1,11 @@
 # Autorização e Row-Level Security
 
+O corpus da Etapa 05 é somente leitura para a role do app. O tutor verifica
+inscrição e propriedade antes da recuperação. O contexto privado segue por
+uma conexão restrita ao runtime local, depois de RLS e filtros explícitos.
+Salvar material requer confirmação e usa os fluxos existentes de notas e
+cartões. [Testes e riscos residuais](../evidence/etapa-05.md).
+
 1. O cliente envia `Authorization: Bearer ...`. A API valida formato e calcula o digest do token.
 2. Uma transação da role `linguahub_app` usa `set_config('linguahub.session_digest', digest, true)`. O parâmetro `true` limita a configuração à transação aberta.
 3. `app.current_student()` resolve proprietário pelo digest, verificando revogação e validade no PostgreSQL. Nenhuma rota aceita `owner_id` do cliente. A API usa o proprietário derivado como parâmetro em toda consulta privada.

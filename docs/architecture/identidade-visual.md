@@ -76,6 +76,7 @@ indicadores de seleção foram medidos como elementos de interface.
 - Use foco visível, suporte a zoom, áreas interativas confortáveis e a preferência `prefers-reduced-motion` ao estender os estilos. Em tela estreita, os painéis se reorganizam verticalmente e a ação continua próxima do conteúdo.
 - As barras de atividade são botões com data, quantidade em minutos e seleção disponível para tecnologias assistivas. Mouse, toque e teclado alteram a leitura diária. O gráfico mostra os sete dias locais mais recentes. Os três indicadores distinguem o total de cartões do idioma e os registros em 30 dias.
 - Em telas estreitas, o espaço de rolagem reserva lugar para a navegação inferior e as áreas seguras do dispositivo. Formulários têm controles com pelo menos 44 px de altura. Os diálogos preservam rolagem interna e retornam o foco ao acionador quando ele ainda existe. [Refluxo](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) · [Tamanho mínimo de alvo](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+- A biblioteca gramatical e o tutor usam o mesmo `Dialog` e os estados de consulta existentes. A explicação, o exemplo e as fontes ficam agrupados no resultado. Atribuição e endereço da seção são visíveis. As ações de preparar nota e cartão conduzem aos formulários de confirmação já existentes.
 
 As referências visuais disponíveis são o PNG do esboço da Etapa 04, a
 especificação textual da paleta e o HTML conceitual. A imagem independente de

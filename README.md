@@ -8,6 +8,11 @@ A **Etapa 04.1** coloca a fila de revisão e as ações rápidas no início da
 Visão geral, distingue os recortes de atividade e refina o uso por teclado e
 em telas estreitas. [Identidade visual](docs/architecture/identidade-visual.md) · [Comparação e evidências](docs/evidence/etapa-04-1.md).
 
+A **Etapa 05** acrescenta a biblioteca gramatical piloto de alemão A1–A2 e um
+tutor opcional com fontes rastreáveis. A biblioteca funciona com o currículo
+importado. O tutor também precisa dos vetores e do Ollama local.
+[Execução, modelos e evidências](docs/evidence/etapa-05.md).
+
 ## Arquitetura e ferramentas
 
 | Serviço | Escolha | Função |
@@ -18,7 +23,7 @@ em telas estreitas. [Identidade visual](docs/architecture/identidade-visual.md) 
 | Migrações | Alembic | Evolução versionada sob identidade própria |
 | Ambiente | Docker Compose, `uv.lock` e `package-lock.json` | Imagens multiarch e instalações reproduzíveis |
 
-O navegador acessa o Vite pelo loopback. O Vite encaminha `/api` ao backend na rede `web`. Somente o backend, o banco e o migrador participam da rede Docker interna `storage`. Consulte a [arquitetura e integração futura de IA](docs/architecture/ambiente.md) e a [matriz de segurança](docs/security/20-questoes.md).
+O navegador acessa o Vite pelo loopback. O Vite encaminha `/api` ao backend na rede `web`. Somente o backend, o banco e o migrador participam da rede Docker interna `storage`. Consulte a [arquitetura e inferência local](docs/architecture/ambiente.md) e a [matriz de segurança](docs/security/20-questoes.md).
 
 ## Pré-requisitos
 
@@ -111,7 +116,7 @@ python scripts/smoke.py
 python scripts/verify_learning.py
 ```
 
-O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo valida o MVP da revisão 0004 em projetos descartáveis, com dois estudantes, filtros, reenvios concorrentes, RLS, EXPLAIN e backup/restore. O navegador usa caminhos relativos `/api` pelo proxy Vite. Os formulários reaproveitam a chave de criação em reenvios da mesma intenção e mantêm o `event_id` ao tentar enviar novamente uma avaliação. [Endpoints](docs/architecture/api.md) · [Modelo relacional](docs/architecture/modelo-dados.md) · [Recorte acadêmico](docs/requirements/etapa-02.md).
+O primeiro comando testa a infraestrutura com a revisão de referência 0001. O segundo valida o MVP em projetos descartáveis, com dois estudantes, filtros, reenvios concorrentes, RLS, EXPLAIN e backup/restore. O navegador usa caminhos relativos `/api` pelo proxy Vite. Os formulários reaproveitam a chave de criação em reenvios da mesma intenção e mantêm o `event_id` ao tentar enviar novamente uma avaliação. [Endpoints](docs/architecture/api.md) · [Modelo relacional](docs/architecture/modelo-dados.md) · [Recorte acadêmico](docs/requirements/etapa-02.md).
 
 Para validar a interface no Chromium, disponibilize o módulo `playwright` no
 ambiente de teste e um navegador compatível. Use `LINGUAHUB_PLAYWRIGHT_DIR` para
@@ -188,8 +193,9 @@ de retenção e recuperação. O acesso remoto e a hospedagem definitiva continu
 pendentes. Os manifestos incluem AMD64 e ARM64. Faltam execuções no macOS Intel,
 Apple Silicon e Windows 10.
 
-A apresentação da Etapa 04 pode partir do Checkpoint 4, com o fluxo entre telas,
-API e banco e a comparação das duas contas fictícias. Tutor IA, RAG, extensão,
-integrações externas, OCR, escrita e pronúncia permanecem no roadmap.
+A demonstração da Etapa 05 parte de um erro em alemão para consultar a regra,
+conferir a referência e salvar uma nota ou cartão com confirmação. Agentes,
+memória adaptativa, extensão, integrações externas, OCR, escrita e pronúncia
+permanecem no roadmap.
 [Autorização no banco](docs/security/autorizacao-rls.md) ·
 [Regras do MVP](docs/requirements/regras-mvp.md).
