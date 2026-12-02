@@ -188,7 +188,10 @@ export function ErrorForm({
   );
 }
 
-type ErrorDetailsProps = Pick<NotebookProps, "api" | "onCreateCard"> & {
+type ErrorDetailsProps = Pick<
+  NotebookProps,
+  "api" | "onCreateCard" | "onAskTutor"
+> & {
   id: string;
   topics: Topic[];
   topicsError: unknown;
@@ -222,6 +225,7 @@ function ErrorEditor({
   onRetryTopics,
   onChange,
   onCreateCard,
+  onAskTutor,
 }: Omit<ErrorDetailsProps, "id"> & { initial: LearningError }) {
   const [record, setRecord] = useState(initial);
   const [classification, setClassification] = useState(record.classification);
@@ -378,6 +382,19 @@ function ErrorEditor({
       </div>
       {write.error ? <ErrorNotice error={write.error} /> : null}
       <div className="actions">
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() =>
+            onAskTutor({
+              errorId: record.id,
+              topicId: record.topic_ids[0],
+              question: `Por que “${record.correction.slice(0, 180)}” substitui “${record.incorrect_answer.slice(0, 180)}”?`,
+            })
+          }
+        >
+          Explicar com IA
+        </button>
         <button
           type="button"
           className="button button-primary"

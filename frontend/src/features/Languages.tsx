@@ -43,6 +43,8 @@ type LanguagesProps = {
   enrollments: Enrollment[];
   languageCode: string;
   onSelect: (code: string) => void;
+  onOpenLibrary?: (topicId?: string) => void;
+  onAskTutor?: () => void;
   onEnrollmentChange: (enrollment: Enrollment) => void;
   onboarding?: boolean;
 };
@@ -277,7 +279,15 @@ function EnrollmentEditor({
   return form;
 }
 
-function Curriculum({ api, enrollment }: { api: Api; enrollment: Enrollment }) {
+function Curriculum({
+  api,
+  enrollment,
+  onOpenLibrary,
+}: {
+  api: Api;
+  enrollment: Enrollment;
+  onOpenLibrary?: (topicId?: string) => void;
+}) {
   const topics = useResource(
     (signal) =>
       collect<Topic>(
@@ -320,6 +330,15 @@ function Curriculum({ api, enrollment }: { api: Api; enrollment: Enrollment }) {
               <li key={topic.id} id={topicElement(topic.id)} tabIndex={-1}>
                 <div className="language-topic-title">
                   <h3>{topic.title}</h3>
+                  {onOpenLibrary && (
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      onClick={() => onOpenLibrary(topic.id)}
+                    >
+                      Consultar regra
+                    </button>
+                  )}
                   {topic.reference_level ? (
                     <span className="language-label">
                       Referência {topic.reference_level}
@@ -429,6 +448,8 @@ export default function Languages({
   languageCode,
   onSelect,
   onEnrollmentChange,
+  onOpenLibrary,
+  onAskTutor,
   onboarding,
 }: LanguagesProps) {
   const [editor, setEditor] = useState<EditorSelection | null>(null);
@@ -560,10 +581,33 @@ export default function Languages({
             key={current.language_code}
             api={api}
             enrollment={current}
+            onOpenLibrary={onOpenLibrary}
           />
           <Competencies api={api} />
         </div>
       ) : null}
+
+      {onOpenLibrary && onAskTutor && (
+        <section className="panel stack" aria-label="Apoio gramatical">
+          <h2>Apoio gramatical</h2>
+          <div className="actions">
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => onOpenLibrary()}
+            >
+              Biblioteca gramatical
+            </button>
+            <button
+              className="button button-primary"
+              type="button"
+              onClick={onAskTutor}
+            >
+              Tutor contextual
+            </button>
+          </div>
+        </section>
+      )}
 
       <section
         className="panel language-catalog"

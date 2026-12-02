@@ -19,7 +19,7 @@ from provision_auth import provision
 from setup_env import ROOT, create_env
 from smoke import published_endpoint, run, sql, sql_output
 
-HEAD_REVISION = "0004"
+HEAD_REVISION = "0006"
 MIGRATOR = "linguahub_migrator"
 MIGRATION_PASSWORD = "MIGRATION_DB_PASSWORD"
 FOREIGN_TOPIC = "00000000-0000-4000-8000-000000000003"

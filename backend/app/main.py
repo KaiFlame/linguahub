@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app import auth, curriculum, flashcards, learning, progress
+from app import auth, curriculum, flashcards, learning, progress, tutor
 from app.audit import audit
 from app.contracts import ApiError, ValidationIssue
 from app.database import get_engine
@@ -28,7 +28,7 @@ ERROR_CODES = {
 
 app = FastAPI(
     title="LinguaHub",
-    version="0.3.0",
+    version="0.5.0",
     docs_url=None,
     redoc_url=None,
     openapi_url="/api/openapi.json",
@@ -38,7 +38,15 @@ app = FastAPI(
         503: {"model": ApiError, "description": "Serviço indisponível."},
     },
 )
-for router in (auth.router, curriculum.router, flashcards.router, learning.router, progress.router):
+app.add_middleware(tutor.TutorBodyLimit)
+for router in (
+    auth.router,
+    curriculum.router,
+    flashcards.router,
+    learning.router,
+    progress.router,
+    tutor.router,
+):
     app.include_router(
         router,
         responses={

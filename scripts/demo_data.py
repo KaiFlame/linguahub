@@ -49,6 +49,7 @@ class LocalApi:
         payload: dict[str, Any] | None = None,
         token: str | None = None,
         idempotency_key: str | None = None,
+        timeout: float = 15,
     ) -> tuple[int, Any]:
         headers = {"Accept": "application/json"}
         body = None
@@ -63,7 +64,7 @@ class LocalApi:
             f"{self.base_url}/api{path}", data=body, headers=headers, method=method
         )
         try:
-            response = self.opener.open(req, timeout=15)
+            response = self.opener.open(req, timeout=timeout)
         except HTTPError as error:
             response = error
         with response:

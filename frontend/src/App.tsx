@@ -4,9 +4,12 @@ import { ErrorNotice, Loading } from "./components/ui";
 import Auth from "./features/Auth";
 import Dashboard from "./features/Dashboard";
 import Flashcards from "./features/Flashcards";
+import GrammarLibrary from "./features/GrammarLibrary";
 import Languages from "./features/Languages";
 import Notebook from "./features/Notebook";
 import Progress from "./features/Progress";
+import Tutor from "./features/Tutor";
+import type { TutorIntent } from "./features/Tutor";
 import { useResource } from "./hooks/useResource";
 import StudyLayout from "./layouts/StudyLayout";
 import type { Page } from "./layouts/StudyLayout";
@@ -92,6 +95,10 @@ function StudyRoutes({
     visit: 0,
   });
   const mainPage = useRef(location.page);
+  const [overlay, setOverlay] = useState<
+    { kind: "library"; topic?: string } | { kind: "tutor"; intent: TutorIntent }
+  >();
+  const [tutorNoteRevision, setTutorNoteRevision] = useState(0);
   const active =
     enrollments.find((item) => item.language_code === languageCode) ??
     enrollments[0];
@@ -103,6 +110,7 @@ function StudyRoutes({
     if (mainPage.current === page && !action.noteAction && !action.cardIntent)
       return;
     mainPage.current = page;
+    setOverlay(undefined);
     setLocation((previous) => ({ page, visit: previous.visit + 1, ...action }));
     window.scrollTo({ top: 0 });
     requestAnimationFrame(() =>
@@ -112,6 +120,7 @@ function StudyRoutes({
 
   function selectLanguage(code: string) {
     if (code === languageCode) return;
+    setOverlay(undefined);
     setLanguageCode(code);
     setLocation((previous) => ({
       page: previous.page,
@@ -199,6 +208,8 @@ function StudyRoutes({
           languageCode={active.language_code}
           onSelect={setLanguageCode}
           onEnrollmentChange={updateEnrollment}
+          onOpenLibrary={(topic) => setOverlay({ kind: "library", topic })}
+          onAskTutor={() => setOverlay({ kind: "tutor", intent: {} })}
         />
       )}
       {location.page === "notebook" && (
@@ -207,7 +218,9 @@ function StudyRoutes({
           api={api}
           languageCode={active.language_code}
           initialAction={location.noteAction}
+          tutorNoteRevision={tutorNoteRevision}
           onCreateCard={createCard}
+          onAskTutor={(intent) => setOverlay({ kind: "tutor", intent })}
         />
       )}
       {location.page === "flashcards" && (
@@ -220,6 +233,27 @@ function StudyRoutes({
       )}
       {location.page === "progress" && (
         <Progress key={screenKey} api={api} active={active} />
+      )}
+      {overlay?.kind === "library" && (
+        <GrammarLibrary
+          api={api}
+          language={active.language_code}
+          initialTopic={overlay.topic}
+          onClose={() => setOverlay(undefined)}
+          onAsk={(intent) => setOverlay({ kind: "tutor", intent })}
+        />
+      )}
+      {overlay?.kind === "tutor" && (
+        <Tutor
+          api={api}
+          language={active.language_code}
+          intent={overlay.intent}
+          onClose={() => setOverlay(undefined)}
+          onNoteSaved={() => setTutorNoteRevision((revision) => revision + 1)}
+          onCard={(draft) =>
+            navigate("flashcards", { cardIntent: { mode: "create", draft } })
+          }
+        />
       )}
     </StudyLayout>
   );

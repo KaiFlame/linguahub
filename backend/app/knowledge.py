@@ -19,9 +19,10 @@ BASE = """
       AND (CAST(:topic AS uuid) IS NULL OR d.topic_id = :topic)
       AND (CAST(:source AS text) IS NULL OR d.source_code = :source)
 """
+# Os dois planos reusam somente SQL constante. Todos os dados são bind parameters.
 VECTOR = (
     """
-    WITH corpus AS ("""
+    WITH corpus AS ("""  # nosec B608
     + BASE
     + """), compatible AS MATERIALIZED (
         SELECT corpus.*, e.embedding FROM corpus JOIN app.knowledge_embeddings e
@@ -33,11 +34,11 @@ VECTOR = (
     SELECT id, title, section, section_url, attribution, body, source_code, version,
            topic_id, slug, distance FROM ranked WHERE distance <= :distance
     ORDER BY distance, id LIMIT :limit
-"""
+"""  # nosec B608
 )
 LEXICAL = (
     """
-    WITH corpus AS ("""
+    WITH corpus AS ("""  # nosec B608
     + BASE
     + """), tokens AS (
         SELECT websearch_to_tsquery('simple', array_to_string(
@@ -47,7 +48,7 @@ LEXICAL = (
     SELECT corpus.* FROM corpus CROSS JOIN tokens
     WHERE to_tsvector('simple', title || ' ' || body) @@ query
     ORDER BY ts_rank(to_tsvector('simple', title || ' ' || body), query) DESC, id LIMIT :limit
-"""
+"""  # nosec B608
 )
 
 

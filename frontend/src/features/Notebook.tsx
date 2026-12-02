@@ -19,7 +19,9 @@ export default function Notebook({
   api,
   languageCode,
   initialAction,
+  tutorNoteRevision,
   onCreateCard,
+  onAskTutor,
 }: NotebookProps) {
   const [tab, setTab] = useState<Tab>(
     initialAction === "error" ? "errors" : "notes",
@@ -146,7 +148,7 @@ export default function Notebook({
           <NotesList
             api={api}
             languageCode={languageCode}
-            revision={revision}
+            revision={revision + tutorNoteRevision}
             onOpen={(id) => setDialog({ kind: "note", id })}
           />
         )}
@@ -189,6 +191,10 @@ export default function Notebook({
           id={dialog.id}
           onClose={close}
           onCreateCard={onCreateCard}
+          onAskTutor={(intent) => {
+            close();
+            onAskTutor(intent);
+          }}
           onSaved={() => {
             changed("Anotação atualizada.");
             close();
@@ -222,6 +228,10 @@ export default function Notebook({
             onRetryTopics={topics.reload}
             onChange={changed}
             onCreateCard={onCreateCard}
+            onAskTutor={(intent) => {
+              close();
+              onAskTutor(intent);
+            }}
           />
         </Dialog>
       )}

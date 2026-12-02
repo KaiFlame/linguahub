@@ -2,12 +2,15 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Api } from "../../services/api";
 import type { CardSource, Classification } from "../../types/api";
+import type { TutorIntent } from "../Tutor";
 
 export type NotebookProps = {
   api: Api;
   languageCode: string;
   initialAction?: "note" | "error";
+  tutorNoteRevision: number;
   onCreateCard: (source: CardSource) => void;
+  onAskTutor: (intent: TutorIntent) => void;
 };
 
 export const PAGE_SIZE = 8;

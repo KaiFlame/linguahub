@@ -160,17 +160,19 @@ export function NoteForm({
   api,
   languageCode,
   initial,
+  draft,
   onCancel,
   onSaved,
 }: {
   api: Api;
   languageCode: string;
   initial?: Note;
+  draft?: Pick<Note, "title" | "body">;
   onCancel: () => void;
   onSaved: () => void;
 }) {
-  const [title, setTitle] = useState(initial?.title ?? "");
-  const [body, setBody] = useState(initial?.body ?? "");
+  const [title, setTitle] = useState(initial?.title ?? draft?.title ?? "");
+  const [body, setBody] = useState(initial?.body ?? draft?.body ?? "");
   const write = useNotebookWrite();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -242,7 +244,8 @@ export function NoteDetails({
   onSaved,
   onDeleted,
   onCreateCard,
-}: Pick<NotebookProps, "api" | "onCreateCard"> & {
+  onAskTutor,
+}: Pick<NotebookProps, "api" | "onCreateCard" | "onAskTutor"> & {
   id: string;
   onClose: () => void;
   onSaved: () => void;
@@ -287,6 +290,18 @@ export function NoteDetails({
           </div>
           <p className="notebook-prewrap">{record.body}</p>
           <div className="actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() =>
+                onAskTutor({
+                  noteId: record.id,
+                  question: `Qual regra gramatical se relaciona à anotação “${record.title}”?`,
+                })
+              }
+            >
+              Consultar regra
+            </button>
             <button
               type="button"
               className="button button-secondary"

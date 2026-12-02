@@ -108,6 +108,13 @@ export interface CardSource {
 export interface CardIntent {
   mode: "create" | "review";
   source?: CardSource;
+  draft?: CardDraft;
+}
+
+export interface CardDraft {
+  front: string;
+  back: string;
+  context: string;
 }
 
 export interface StudySession {

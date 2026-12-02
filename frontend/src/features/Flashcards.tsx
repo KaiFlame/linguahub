@@ -58,9 +58,11 @@ const originLabels = {
   error: "De uma dificuldade",
 };
 
+type CardSeed = Pick<CardIntent, "source" | "draft">;
+
 type Editor =
-  | { kind: "deck"; deck?: Deck; thenCard?: { source?: CardSource } }
-  | { kind: "card"; card?: Flashcard; source?: CardSource; deck?: Deck }
+  | { kind: "deck"; deck?: Deck; thenCard?: CardSeed }
+  | ({ kind: "card"; card?: Flashcard; deck?: Deck } & CardSeed)
   | { kind: "detail"; cardId: string }
   | { kind: "deleteDeck"; deck: Deck }
   | { kind: "deleteCard"; card: Flashcard };
@@ -317,6 +319,7 @@ function CardEditor({
   preferredDeck,
   card,
   source: initialSource,
+  draft,
   onClose,
   onSaved,
 }: {
@@ -326,6 +329,7 @@ function CardEditor({
   preferredDeck?: string;
   card?: Flashcard;
   source?: CardSource;
+  draft?: CardIntent["draft"];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -333,10 +337,17 @@ function CardEditor({
   const [deckId, setDeckId] = useState(
     card?.deck_id ?? preferredDeck ?? decks[0]?.id ?? "",
   );
-  const [front, setFront] = useState(card?.front ?? initialSource?.front ?? "");
-  const [back, setBack] = useState(card?.back ?? initialSource?.back ?? "");
+  const [front, setFront] = useState(
+    card?.front ?? initialSource?.front ?? draft?.front ?? "",
+  );
+  const [back, setBack] = useState(
+    card?.back ?? initialSource?.back ?? draft?.back ?? "",
+  );
   const [context, setContext] = useState(
-    card?.context ?? initialSource?.context?.slice(0, 2_000) ?? "",
+    card?.context ??
+      initialSource?.context?.slice(0, 2_000) ??
+      draft?.context ??
+      "",
   );
   const [source, setSource] = useState(initialSource);
   const [origin, setOrigin] = useState<Flashcard["origin"]>(
@@ -926,8 +937,11 @@ export default function Flashcards({
       intent.current = undefined;
       setEditor(
         decks.data.length
-          ? { kind: "card", source: pending.source }
-          : { kind: "deck", thenCard: { source: pending.source } },
+          ? { kind: "card", source: pending.source, draft: pending.draft }
+          : {
+              kind: "deck",
+              thenCard: { source: pending.source, draft: pending.draft },
+            },
       );
     }
     if (pending?.mode === "review" && !queue.loading && queue.data) {
@@ -1369,7 +1383,7 @@ export default function Flashcards({
             );
             setEditor(
               editor.thenCard
-                ? { kind: "card", deck: saved, source: editor.thenCard.source }
+                ? { kind: "card", deck: saved, ...editor.thenCard }
                 : undefined,
             );
             if (!editor.deck) {
@@ -1386,6 +1400,7 @@ export default function Flashcards({
           languageCode={languageCode}
           card={editor.card}
           source={editor.source}
+          draft={editor.draft}
           preferredDeck={editor.deck?.id ?? (deckId || undefined)}
           decks={
             editor.deck &&
