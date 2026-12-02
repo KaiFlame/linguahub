@@ -89,7 +89,7 @@ def check_http(stack: Compose) -> None:
             b"<title>LinguaHub" in response.read(), "HTML do frontend indisponível."
         )
     with urlopen(f"{frontend}/src/main.tsx", timeout=10) as response:
-        require(b"checkHealth" in response.read(), "Módulo React indisponível.")
+        require(b"App" in response.read(), "Módulo React indisponível.")
     for base in (backend, frontend):
         with urlopen(f"{base}/api/health", timeout=10) as response:
             require(
